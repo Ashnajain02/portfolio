@@ -9,7 +9,7 @@ import { getErrorMessage } from '../utils/errors.js';
  * and (b) generating the JSON Schema that OpenAI's function-calling API
  * consumes. One source of truth instead of two.
  */
-class ToolRegistry {
+export class ToolRegistry {
   private tools = new Map<string, ToolDefinition<z.ZodTypeAny>>();
 
   register<T extends z.ZodTypeAny>(tool: ToolDefinition<T>): void {

@@ -25,7 +25,7 @@ const SOURCE_HINTS: Array<{ pattern: RegExp; source: DataSource; category?: stri
 /**
  * Extracts meaningful keywords from a query (removes stop words).
  */
-function extractQueryTerms(query: string): string[] {
+export function extractQueryTerms(query: string): string[] {
   return query
     .toLowerCase()
     .split(/\s+/)
@@ -35,7 +35,7 @@ function extractQueryTerms(query: string): string[] {
 /**
  * Detects temporal intent in the query.
  */
-function detectTemporalIntent(
+export function detectTemporalIntent(
   query: string,
 ): { order: 'newest' | 'oldest'; source?: DataSource; category?: string } | null {
   const isNewest = TEMPORAL_NEWEST.test(query);
@@ -55,7 +55,7 @@ function detectTemporalIntent(
 /**
  * Detects if the query hints at a specific source.
  */
-function detectSourceHint(query: string): DataSource | undefined {
+export function detectSourceHint(query: string): DataSource | undefined {
   for (const hint of SOURCE_HINTS) {
     if (hint.pattern.test(query)) return hint.source;
   }
@@ -72,7 +72,7 @@ function detectSourceHint(query: string): DataSource | undefined {
  * where k is a constant (60 is standard) that prevents top results from
  * dominating too heavily.
  */
-function reciprocalRankFusion(
+export function reciprocalRankFusion(
   rankedLists: Array<{ results: SearchResult[]; weight: number }>,
   k: number = RRF_K,
 ): SearchResult[] {
@@ -101,7 +101,7 @@ function reciprocalRankFusion(
  * Ensures top results include diverse sources when possible.
  * If all top results are from one source, interleave results from other sources.
  */
-function ensureSourceDiversity(results: SearchResult[], limit: number): SearchResult[] {
+export function ensureSourceDiversity(results: SearchResult[], limit: number): SearchResult[] {
   if (results.length <= limit) return results;
 
   const selected: SearchResult[] = [];
