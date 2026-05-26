@@ -1,0 +1,115 @@
+/* ===== Terminal Widget (Interactive AI Chat) ===== */
+.terminal-widget {
+  width: 440px;
+  height: 380px;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  display: flex;
+  flex-direction: column;
+}
+
+.terminal-header {
+  height: 36px;
+  background: #252525;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 8px;
+  border-bottom: 1px solid #333;
+  flex-shrink: 0;
+}
+
+.terminal-header-title {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  color: #666;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.terminal-body {
+  flex: 1;
+  padding: 14px 16px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #a8d08d;
+  overflow-y: auto;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.terminal-line {
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.terminal-line-spacer {
+  height: 8px;
+}
+
+.terminal-prompt {
+  color: #e8945a;
+  font-weight: 600;
+}
+.terminal-command {
+  color: #e0e0e0;
+}
+.terminal-response {
+  color: #7cb38a;
+}
+.terminal-source {
+  color: #555;
+  font-size: 10px;
+  font-style: italic;
+}
+.terminal-system {
+  color: #555;
+}
+.terminal-thinking {
+  color: #666;
+  font-style: italic;
+}
+
+.terminal-input-line {
+  display: flex;
+  align-items: center;
+}
+
+.terminal-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #e0e0e0;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 12.5px;
+  line-height: 1.7;
+  caret-color: #a8d08d;
+  padding: 0;
+}
+
+.terminal-input::placeholder {
+  color: #444;
+  font-style: italic;
+}
+
+.terminal-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 14px;
+  background: #a8d08d;
+  animation: blink 1s step-end infinite;
+  vertical-align: text-bottom;
+  margin-left: 2px;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}

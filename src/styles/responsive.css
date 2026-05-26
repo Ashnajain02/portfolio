@@ -1,0 +1,58 @@
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .desktop-area {
+    padding: 50px 10px 90px;
+  }
+  .dock-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .terminal-widget {
+    width: calc(100vw - 20px);
+    height: 50vh;
+    left: 10px !important;
+    top: auto !important;
+    bottom: 90px;
+  }
+  .resume-viewer {
+    width: calc(100vw - 20px);
+    max-height: 70vh;
+    left: 10px !important;
+    right: auto !important;
+  }
+  .browser-widget {
+    width: calc(100vw - 20px);
+    height: 300px;
+    left: 10px !important;
+  }
+
+  .sticky-note {
+    display: none;
+  }
+
+  .window {
+    width: 92vw !important;
+    height: 75vh !important;
+    left: 4vw !important;
+    top: 12vh !important;
+  }
+
+  .notification {
+    width: 260px;
+  }
+
+  .splash-text {
+    font-size: 28px;
+  }
+
+  .folder-icon-graphic {
+    width: 52px;
+    height: 44px;
+  }
+  .pdf-icon-graphic {
+    width: 42px;
+    height: 52px;
+  }
+}

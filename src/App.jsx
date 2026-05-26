@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import TopBar from './components/TopBar';
 import Desktop from './components/Desktop';
@@ -7,6 +7,9 @@ import FolderWindow from './components/FolderWindow';
 import Splash from './components/Splash';
 import ContextMenu from './components/ContextMenu';
 import Notification from './components/Notification';
+import MobileLanding from './components/MobileLanding';
+import { useToastQueue } from './hooks/useToastQueue';
+import { useViewportIsMobile } from './hooks/useViewportIsMobile';
 import { PROFILE } from './data/siteConfig';
 
 function Wallpaper() {
@@ -22,39 +25,27 @@ function Wallpaper() {
   );
 }
 
-const TIPS = [
+const WELCOME_TIPS = [
   { title: 'Welcome!', message: 'Click on any folder to explore my projects.' },
   { title: 'Tip', message: 'Try right-clicking on the desktop!' },
   { title: 'Tip', message: 'Everything is draggable — move things around!' },
 ];
 
 export default function App() {
+  const isMobile = useViewportIsMobile();
   const [openFolder, setOpenFolder] = useState(null);
   const [folderOrigin, setFolderOrigin] = useState({ x: 0, y: 0 });
   const [showSplash, setShowSplash] = useState(true);
   const [contextMenu, setContextMenu] = useState(null);
-  const [notifications, setNotifications] = useState([]);
-  const notifTimerRef = useRef(null);
 
-  // Show tips sequentially after splash
+  const toasts = useToastQueue();
+
+  // Kick off the welcome-tip sequence once the splash has cleared.
+  // (Skipped when isMobile since the desktop UI never renders.)
   useEffect(() => {
-    if (showSplash) return;
-    let tipIndex = 0;
-    const showNext = () => {
-      if (tipIndex >= TIPS.length) return;
-      const tip = TIPS[tipIndex];
-      const id = Date.now() + tipIndex;
-      setNotifications((prev) => [...prev, { id, ...tip }]);
-      tipIndex++;
-      notifTimerRef.current = setTimeout(showNext, 4000);
-    };
-    notifTimerRef.current = setTimeout(showNext, 1500);
-    return () => clearTimeout(notifTimerRef.current);
-  }, [showSplash]);
-
-  const dismissNotification = useCallback((id) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-  }, []);
+    if (isMobile) return;
+    toasts.startSequenceWhen(!showSplash, WELCOME_TIPS);
+  }, [showSplash, toasts, isMobile]);
 
   const handleFolderOpen = useCallback((folder, originRect) => {
     setFolderOrigin({
@@ -62,10 +53,6 @@ export default function App() {
       y: originRect.y + originRect.height / 2,
     });
     setOpenFolder(folder);
-  }, []);
-
-  const handleFolderClose = useCallback(() => {
-    setOpenFolder(null);
   }, []);
 
   const handleContextMenu = useCallback((e) => {
@@ -76,6 +63,21 @@ export default function App() {
   const handleClick = useCallback(() => {
     setContextMenu((prev) => (prev ? null : prev));
   }, []);
+
+  const handleContextAction = useCallback(
+    (action) => {
+      setContextMenu(null);
+      if (action === 'about') {
+        toasts.push({
+          title: 'About',
+          message: `Built with React + Framer Motion by ${PROFILE.name}`,
+        });
+      }
+    },
+    [toasts],
+  );
+
+  if (isMobile) return <MobileLanding />;
 
   return (
     <>
@@ -91,46 +93,32 @@ export default function App() {
         <Dock />
       </div>
 
-      {/* Notifications */}
       <div className="notification-stack">
         <AnimatePresence>
-          {notifications.map((notif) => (
+          {toasts.toasts.map((toast) => (
             <Notification
-              key={notif.id}
-              title={notif.title}
-              message={notif.message}
-              onDismiss={() => dismissNotification(notif.id)}
+              key={toast.id}
+              title={toast.title}
+              message={toast.message}
+              onDismiss={() => toasts.dismiss(toast.id)}
             />
           ))}
         </AnimatePresence>
       </div>
 
-      {/* Context Menu */}
       <AnimatePresence>
         {contextMenu && (
-          <ContextMenu
-            x={contextMenu.x}
-            y={contextMenu.y}
-            onAction={(action) => {
-              setContextMenu(null);
-              if (action === 'about') {
-                setNotifications((prev) => [
-                  ...prev,
-                  {
-                    id: Date.now(),
-                    title: 'About',
-                    message: `Built with React + Framer Motion by ${PROFILE.name}`,
-                  },
-                ]);
-              }
-            }}
-          />
+          <ContextMenu x={contextMenu.x} y={contextMenu.y} onAction={handleContextAction} />
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {openFolder && (
-          <FolderWindow folder={openFolder} origin={folderOrigin} onClose={handleFolderClose} />
+          <FolderWindow
+            folder={openFolder}
+            origin={folderOrigin}
+            onClose={() => setOpenFolder(null)}
+          />
         )}
       </AnimatePresence>
     </>

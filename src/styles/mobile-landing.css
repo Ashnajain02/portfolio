@@ -1,0 +1,86 @@
+/* ===== Mobile Landing ===== */
+/* Shown in place of the desktop metaphor on viewports < 900px wide. */
+
+.mobile-landing {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.mobile-landing-card {
+  position: relative;
+  z-index: 1;
+  max-width: 420px;
+  width: 100%;
+  padding: 32px 28px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  box-shadow: 0 12px 40px var(--glass-shadow);
+  text-align: center;
+}
+
+.mobile-landing-name {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.mobile-landing-title {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.mobile-landing-blurb {
+  margin-top: 20px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.mobile-landing-links {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.mobile-landing-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+
+.mobile-landing-link:hover,
+.mobile-landing-link:active {
+  background: var(--bg-tertiary);
+  transform: translateY(-1px);
+}
+
+.mobile-landing-footer {
+  margin-top: 24px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}

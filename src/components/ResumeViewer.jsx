@@ -1,5 +1,7 @@
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { PROFILE, RESUME } from '../data/siteConfig';
+import { SPRING } from '../animations';
+import Icon from './Icon';
 
 export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }) {
   const dragControls = useDragControls();
@@ -18,7 +20,7 @@ export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }
           initial={{ opacity: 0, scale: 0.8, y: 30 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.8, y: 30 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+          transition={SPRING.window}
         >
           <div
             className="resume-viewer-titlebar"
@@ -35,20 +37,7 @@ export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }
               className="resume-download-btn"
               onClick={(e) => e.stopPropagation()}
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
+              <Icon name="download" size={14} />
               Download
             </a>
           </div>

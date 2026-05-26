@@ -3,6 +3,8 @@
 // Name, links, bio, resume, projects, sticky notes — all in one place.
 // ============================================================
 
+import { BOOT } from '../animations';
+
 export const PROFILE = {
   name: 'Ashna Jain',
   title: 'Software Engineer',
@@ -76,7 +78,7 @@ export const STICKY_NOTES = [
     content: "There's a picture of me on the moon",
     color: 'yellow',
     style: { right: 30, top: 50, rotate: 3 },
-    delay: 3.2,
+    delay: BOOT.stickyNote[0],
   },
   {
     id: 'note-2',
@@ -84,7 +86,7 @@ export const STICKY_NOTES = [
     content: "I've been vegan for 15 years. Yes, I get enough protein.",
     color: 'pink',
     style: { right: 30, top: 210, rotate: -2 },
-    delay: 3.4,
+    delay: BOOT.stickyNote[1],
   },
   {
     id: 'note-3',
@@ -92,7 +94,7 @@ export const STICKY_NOTES = [
     content: 'Click on Undercover Agents and see if you can solve some cool AI riddles.',
     color: 'green',
     style: { right: 210, top: 50, rotate: 1 },
-    delay: 3.6,
+    delay: BOOT.stickyNote[2],
   },
 ];
 

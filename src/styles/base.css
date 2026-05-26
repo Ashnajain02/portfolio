@@ -1,0 +1,64 @@
+/* ===== CSS Custom Properties ===== */
+:root {
+  --bg-primary: #f5ede3;
+  --bg-secondary: #ede0d1;
+  --bg-tertiary: #e3d5c3;
+  --accent-warm: #d4a574;
+  --accent-sage: #8b9d77;
+  --accent-terra: #c17c5e;
+  --accent-rose: #c4867a;
+  --accent-plum: #9b7e8e;
+  --text-primary: #3d2e1f;
+  --text-secondary: #6b5744;
+  --text-muted: #998472;
+  --glass-bg: rgba(245, 237, 227, 0.72);
+  --glass-border: rgba(212, 165, 116, 0.35);
+  --glass-shadow: rgba(61, 46, 31, 0.08);
+  --dock-bg: rgba(237, 224, 209, 0.65);
+  --window-bg: rgba(245, 237, 227, 0.88);
+  --sticky-yellow: #f5e6b8;
+  --sticky-pink: #f0cfc4;
+  --sticky-green: #c8d9b8;
+  --folder-color: #d4a574;
+  --topbar-bg: rgba(245, 237, 227, 0.78);
+}
+
+/* ===== Reset & Base ===== */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family:
+    'Space Grotesk',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+}
+
+::selection {
+  background: var(--accent-warm);
+  color: var(--bg-primary);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--accent-warm);
+  border-radius: 3px;
+}

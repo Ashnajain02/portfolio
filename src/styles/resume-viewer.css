@@ -1,0 +1,168 @@
+/* ===== Resume Viewer ===== */
+.resume-viewer {
+  width: 520px;
+  max-height: 480px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 40px var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.resume-viewer-titlebar {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--glass-border);
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.resume-viewer-titlebar .window-title {
+  font-size: 12px;
+}
+
+.resume-download-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 5px;
+  background: var(--accent-terra);
+  color: white;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.resume-download-btn:hover {
+  box-shadow: 0 2px 8px rgba(193, 124, 94, 0.4);
+}
+
+.resume-viewer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: #e8e4e0;
+}
+
+.resume-pdf-page {
+  background: white;
+  border-radius: 4px;
+  padding: 24px 22px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #333;
+}
+
+.resume-pdf-header {
+  text-align: center;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid #2d2e1f;
+}
+
+.resume-pdf-header h1 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 5px;
+  letter-spacing: -0.5px;
+}
+
+.resume-pdf-contact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  font-size: 11px;
+  color: #555;
+}
+
+.resume-pdf-contact a {
+  color: #3366aa;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.resume-pdf-contact a:hover {
+  text-decoration: underline;
+}
+
+.resume-pdf-section {
+  margin-bottom: 10px;
+}
+
+.resume-pdf-section-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #1a1a1a;
+  text-align: center;
+  border-bottom: 1px solid #1a1a1a;
+  padding-bottom: 2px;
+  margin-bottom: 6px;
+}
+
+.resume-pdf-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.resume-pdf-row strong {
+  font-size: 11px;
+  color: #1a1a1a;
+}
+
+.resume-pdf-row em {
+  font-size: 11px;
+  color: #333;
+}
+
+.resume-pdf-date {
+  font-size: 11px;
+  color: #555;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.resume-pdf-subtitle {
+  font-size: 11px;
+  color: #444;
+  font-style: italic;
+}
+
+.resume-pdf-entry {
+  margin-bottom: 6px;
+}
+
+.resume-pdf-entry ul {
+  margin: 2px 0 0 14px;
+  padding: 0;
+}
+
+.resume-pdf-entry li {
+  font-size: 11px;
+  color: #333;
+  line-height: 1.5;
+  margin-bottom: 1px;
+}
+
+.resume-pdf-skills p {
+  font-size: 11px;
+  color: #333;
+  line-height: 1.5;
+  margin: 0;
+}
