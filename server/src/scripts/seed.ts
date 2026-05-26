@@ -7,8 +7,8 @@ import {
   upsertDocument,
   clearSource,
   getDocumentCounts,
-  closePool,
 } from '../rag/vectorStore.js';
+import { closePool } from '../db/pool.js';
 import { createLogger } from '../utils/logger.js';
 import type { DataDocument, DataSource } from '../types/index.js';
 

@@ -257,14 +257,14 @@ export async function runAgent(options: AgentRunOptions): Promise<string> {
   const { sessionId, userMessage, onStream, timezone, signal } = options;
   const sources = new Set<string>();
 
-  addMessage(sessionId, { role: 'user', content: userMessage, timestamp: Date.now() });
+  await addMessage(sessionId, { role: 'user', content: userMessage, timestamp: Date.now() });
 
   const rag = await prefetchRag(userMessage);
   for (const s of rag.attributedSources) sources.add(s);
 
   const tools = await selectTools(userMessage, rag, onStream, signal);
 
-  const history = getContextMessages(sessionId);
+  const history = await getContextMessages(sessionId);
   const messages: OpenAI.ChatCompletionMessageParam[] = [
     { role: 'system', content: buildSystemPrompt(timezone, rag.context) },
     ...history.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
@@ -295,7 +295,7 @@ export async function runAgent(options: AgentRunOptions): Promise<string> {
     onStream({ type: 'sources', data: Array.from(sources) });
   }
 
-  addMessage(sessionId, { role: 'assistant', content: finalContent, timestamp: Date.now() });
+  await addMessage(sessionId, { role: 'assistant', content: finalContent, timestamp: Date.now() });
 
   onStream({ type: 'done', data: null });
   return finalContent;

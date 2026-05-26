@@ -38,7 +38,8 @@ chatRouter.post('/', chatLimiter, async (req: Request, res: Response) => {
   }
   const { message, sessionId: requestedSessionId, timezone } = parsed.data;
 
-  const session = (requestedSessionId && getSession(requestedSessionId)) || createSession();
+  const existing = requestedSessionId ? await getSession(requestedSessionId) : undefined;
+  const session = existing ?? (await createSession());
 
   // SSE headers via setHeader (not writeHead) so CORS middleware's headers stay attached.
   res.setHeader('Content-Type', 'text/event-stream');

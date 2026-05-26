@@ -1,26 +1,9 @@
-import pg from 'pg';
-import { env } from '../config/env.js';
 import { EMBEDDING_DIMENSIONS } from '../config/constants.js';
+import { getPool } from '../db/pool.js';
 import { createLogger } from '../utils/logger.js';
 import type { DataDocument, DataSource, SearchResult } from '../types/index.js';
 
 const log = createLogger('vectorStore');
-
-const { Pool } = pg;
-
-let pool: pg.Pool | null = null;
-
-function getPool(): pg.Pool {
-  if (!pool) {
-    pool = new Pool({
-      connectionString: env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false },
-      max: 10,
-      idleTimeoutMillis: 30000,
-    });
-  }
-  return pool;
-}
 
 /**
  * Initializes the vector store schema.
@@ -276,11 +259,4 @@ export async function getDocumentCounts(): Promise<Record<string, number>> {
   return Object.fromEntries(
     result.rows.map((r: { source: string; count: string }) => [r.source, parseInt(r.count)]),
   );
-}
-
-export async function closePool(): Promise<void> {
-  if (pool) {
-    await pool.end();
-    pool = null;
-  }
 }
