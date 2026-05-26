@@ -1,7 +1,10 @@
 import pg from 'pg';
 import { env } from '../config/env.js';
 import { EMBEDDING_DIMENSIONS } from '../config/constants.js';
+import { createLogger } from '../utils/logger.js';
 import type { DataDocument, DataSource, SearchResult } from '../types/index.js';
+
+const log = createLogger('vectorStore');
 
 const { Pool } = pg;
 
@@ -53,7 +56,7 @@ export async function initVectorStore(): Promise<void> {
     ON documents (source)
   `);
 
-  console.log('[vectorStore] Schema initialized');
+  log.info('Schema initialized');
 }
 
 /**

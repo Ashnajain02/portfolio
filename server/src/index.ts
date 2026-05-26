@@ -5,11 +5,13 @@ import { chatRouter } from './routes/chat.js';
 import { registerAllTools } from './tools/index.js';
 import { initVectorStore, closePool } from './rag/vectorStore.js';
 import { cleanupSessions } from './agent/memory.js';
+import { createLogger } from './utils/logger.js';
+
+const log = createLogger('server');
 
 async function start() {
   const app = express();
 
-  // Middleware
   app.use(
     cors({
       origin: env.FRONTEND_URL,
@@ -19,36 +21,30 @@ async function start() {
   );
   app.use(express.json({ limit: '1mb' }));
 
-  // Initialize systems
-  console.log('[server] Initializing vector store...');
+  log.info('Initializing vector store');
   await initVectorStore();
 
-  console.log('[server] Registering tools...');
+  log.info('Registering tools');
   registerAllTools();
 
-  // Routes
   app.use('/api/chat', chatRouter);
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', env: env.NODE_ENV });
   });
 
-  // Periodic cleanup
   const cleanupInterval = setInterval(cleanupSessions, 10 * 60 * 1000);
 
-  // Start server
   const server = app.listen(env.PORT, () => {
-    console.log(`[server] Running on http://localhost:${env.PORT}`);
-    console.log(`[server] CORS origin: ${env.FRONTEND_URL}`);
+    log.info('Server listening', { port: env.PORT, corsOrigin: env.FRONTEND_URL });
   });
 
-  // Graceful shutdown
   const shutdown = async (signal: string) => {
-    console.log(`\n[server] ${signal} received, shutting down...`);
+    log.info('Shutdown signal received', { signal });
     clearInterval(cleanupInterval);
-    server.close(() => console.log('[server] HTTP server closed'));
+    server.close(() => log.info('HTTP server closed'));
     await closePool();
-    console.log('[server] Database pool closed');
+    log.info('Database pool closed');
     process.exit(0);
   };
 
@@ -57,6 +53,8 @@ async function start() {
 }
 
 start().catch((err) => {
-  console.error('[server] Fatal error:', err);
+  log.error('Fatal error during startup', {
+    error: err instanceof Error ? err.message : String(err),
+  });
   process.exit(1);
 });

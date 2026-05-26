@@ -1,76 +1,13 @@
 import { embedText } from './embeddings.js';
 import { searchSimilar, searchByKeywords, searchByMetadata } from './vectorStore.js';
+import { RRF_K, RRF_WEIGHTS, SEMANTIC_THRESHOLD, SOURCE_HINT_BOOST } from '../config/retrieval.js';
+import { STOP_WORDS } from '../utils/text.js';
 import type { DataSource, SearchResult } from '../types/index.js';
 
 interface RetrievalOptions {
   limit?: number;
   sources?: DataSource[];
 }
-
-const STOP_WORDS = new Set([
-  'the',
-  'is',
-  'at',
-  'which',
-  'on',
-  'a',
-  'an',
-  'and',
-  'or',
-  'but',
-  'in',
-  'with',
-  'to',
-  'for',
-  'of',
-  'not',
-  'no',
-  'can',
-  'had',
-  'has',
-  'have',
-  'was',
-  'were',
-  'been',
-  'be',
-  'are',
-  'do',
-  'does',
-  'did',
-  'will',
-  'would',
-  'could',
-  'should',
-  'may',
-  'might',
-  'shall',
-  'its',
-  'his',
-  'her',
-  'my',
-  'your',
-  'our',
-  'their',
-  'this',
-  'that',
-  'what',
-  'who',
-  'how',
-  'when',
-  'where',
-  'why',
-  'about',
-  'from',
-  'you',
-  'me',
-  'she',
-  'he',
-  'they',
-  'we',
-  'it',
-  'tell',
-  'more',
-]);
 
 const TEMPORAL_NEWEST = /\b(most recent|latest|newest|last|current)\b/i;
 const TEMPORAL_OLDEST = /\b(first|oldest|earliest|original)\b/i;
@@ -137,7 +74,7 @@ function detectSourceHint(query: string): DataSource | undefined {
  */
 function reciprocalRankFusion(
   rankedLists: Array<{ results: SearchResult[]; weight: number }>,
-  k: number = 60,
+  k: number = RRF_K,
 ): SearchResult[] {
   const scoreMap = new Map<string, { result: SearchResult; fusionScore: number }>();
 
@@ -225,8 +162,6 @@ export async function retrieve(
   options: RetrievalOptions = {},
 ): Promise<SearchResult[]> {
   const { limit = 5, sources } = options;
-  // Use a low threshold for semantic search — let RRF decide what's relevant
-  const semanticThreshold = 0.15;
   const queryTerms = extractQueryTerms(query);
   const temporal = detectTemporalIntent(query);
   const sourceHint = detectSourceHint(query);
@@ -235,7 +170,7 @@ export async function retrieve(
   const [semanticResults, keywordResults, temporalResults] = await Promise.all([
     // 1. Semantic search (low threshold — RRF will rank appropriately)
     embedText(query).then((embedding) =>
-      searchSimilar(embedding, { limit: limit * 3, threshold: semanticThreshold, sources }),
+      searchSimilar(embedding, { limit: limit * 3, threshold: SEMANTIC_THRESHOLD, sources }),
     ),
 
     // 2. Keyword search (only if we have meaningful terms)
@@ -254,21 +189,17 @@ export async function retrieve(
       : Promise.resolve([]),
   ]);
 
-  // Fuse results with weighted RRF
-  // Semantic gets highest weight (meaning matters most)
-  // Keywords get moderate weight (precision signal)
-  // Temporal gets moderate weight (when relevant)
+  // Fuse results with weighted RRF (weights from config/retrieval.ts)
   const rankedLists: Array<{ results: SearchResult[]; weight: number }> = [
-    { results: semanticResults, weight: 1.0 },
+    { results: semanticResults, weight: RRF_WEIGHTS.semantic },
   ];
 
   if (keywordResults.length > 0) {
-    rankedLists.push({ results: keywordResults, weight: 0.7 });
+    rankedLists.push({ results: keywordResults, weight: RRF_WEIGHTS.keyword });
   }
 
   if (temporalResults.length > 0) {
-    // Temporal results get highest weight when user explicitly asked for recency
-    rankedLists.push({ results: temporalResults, weight: 1.5 });
+    rankedLists.push({ results: temporalResults, weight: RRF_WEIGHTS.temporal });
   }
 
   const fused = reciprocalRankFusion(rankedLists);
@@ -277,7 +208,7 @@ export async function retrieve(
   if (sourceHint) {
     for (const r of fused) {
       if (r.document.source === sourceHint) {
-        r.score *= 1.3;
+        r.score *= SOURCE_HINT_BOOST;
       }
     }
     fused.sort((a, b) => b.score - a.score);

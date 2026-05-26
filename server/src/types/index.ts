@@ -9,7 +9,10 @@ export interface DataDocument {
 }
 
 export interface DocumentMetadata {
+  /** ISO 8601 timestamp. Used for chronological ordering — must be sortable. */
   timestamp?: string;
+  /** Human-readable date string. Used for display only, never for ordering. */
+  displayDate?: string;
   tags?: string[];
   category?: string;
   title?: string;
@@ -39,11 +42,18 @@ export interface ChatSession {
 // ============================================================
 // Tool system types
 // ============================================================
-export interface ToolDefinition {
+import type { z } from 'zod';
+
+/**
+ * Tool definition. The input schema is a zod schema — both the source of
+ * truth for runtime validation and the source for the JSON Schema that
+ * OpenAI's function-calling API sees.
+ */
+export interface ToolDefinition<TSchema extends z.ZodTypeAny = z.ZodTypeAny> {
   name: string;
   description: string;
-  parameters: Record<string, unknown>;
-  execute: (args: Record<string, unknown>) => Promise<ToolResult>;
+  inputSchema: TSchema;
+  execute: (args: z.infer<TSchema>) => Promise<ToolResult>;
 }
 
 export interface ToolResult {

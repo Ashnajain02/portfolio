@@ -30,21 +30,28 @@ Decision rules:
 Respond with JSON only:
 { "needsTools": true/false, "tools": ["toolName"], "reasoning": "one sentence" }`;
 
-export async function planQuery(userMessage: string, ragSummary: string): Promise<AgentPlan> {
+export async function planQuery(
+  userMessage: string,
+  ragSummary: string,
+  signal?: AbortSignal,
+): Promise<AgentPlan> {
   try {
-    const response = await openai.chat.completions.create({
-      model: PLANNER_MODEL,
-      messages: [
-        { role: 'system', content: PLANNER_PROMPT },
-        {
-          role: 'user',
-          content: `Question: ${userMessage}\n\nRetrieved context:\n${ragSummary || '(no relevant documents found)'}`,
-        },
-      ],
-      response_format: { type: 'json_object' },
-      temperature: 0,
-      max_tokens: 150,
-    });
+    const response = await openai.chat.completions.create(
+      {
+        model: PLANNER_MODEL,
+        messages: [
+          { role: 'system', content: PLANNER_PROMPT },
+          {
+            role: 'user',
+            content: `Question: ${userMessage}\n\nRetrieved context:\n${ragSummary || '(no relevant documents found)'}`,
+          },
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0,
+        max_tokens: 150,
+      },
+      { signal },
+    );
 
     const content = response.choices[0]?.message?.content;
     if (!content) return defaultPlan();

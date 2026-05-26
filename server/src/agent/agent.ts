@@ -1,16 +1,36 @@
 import type OpenAI from 'openai';
 import { openai } from '../config/openai.js';
 import { AGENT_MODEL, MAX_TOOL_ITERATIONS } from '../config/constants.js';
+import {
+  LIVE_DATA_PATTERN,
+  RAG_CONFIDENCE_THRESHOLD,
+  RELEVANCE_THRESHOLDS,
+} from '../config/retrieval.js';
 import { toolRegistry } from '../tools/registry.js';
 import { planQuery } from './planner.js';
 import { retrieve } from '../rag/retriever.js';
 import { getContextMessages, addMessage } from './memory.js';
-import type { StreamEvent } from '../types/index.js';
+import { createLogger } from '../utils/logger.js';
+import type { SearchResult, StreamEvent } from '../types/index.js';
 
-// Minimum score AFTER RRF fusion — applied to final merged results, not individual signals
-const MIN_FINAL_SCORE = 0.005;
+const log = createLogger('agent');
 
-function getSystemPrompt(timezone?: string, ragContext?: string): string {
+export type StreamCallback = (event: StreamEvent) => void;
+
+type OpenAITool = ReturnType<typeof toolRegistry.getOpenAITools>[number];
+
+interface AgentRunOptions {
+  sessionId: string;
+  userMessage: string;
+  onStream: StreamCallback;
+  timezone?: string;
+  signal?: AbortSignal;
+}
+
+// ============================================================
+// Step 1 — System prompt
+// ============================================================
+function buildSystemPrompt(timezone: string | undefined, ragContext: string): string {
   const tz = timezone || 'UTC';
   const now = new Date();
   const localDate = now.toLocaleDateString('en-US', {
@@ -54,191 +74,228 @@ Rules:
 - Accept corrections gracefully.`;
 }
 
-export type StreamCallback = (event: StreamEvent) => void;
+// ============================================================
+// Step 2 — RAG prefetch
+// ============================================================
+interface RagPhase {
+  results: SearchResult[];
+  context: string;
+  attributedSources: string[];
+}
 
-/**
- * Main agent loop:
- * 1. Pre-fetch RAG — embed query, search all sources
- * 2. Plan — planner sees RAG results, decides if live tools needed
- * 3. LLM call — with RAG in system prompt + only selected tools
- * 4. Tool loop — if LLM calls tools, execute and loop
- * 5. Stream response
- */
-export async function runAgent(
-  sessionId: string,
-  userMessage: string,
-  onStream: StreamCallback,
-  timezone?: string,
-): Promise<string> {
-  const sources = new Set<string>();
+async function prefetchRag(userMessage: string): Promise<RagPhase> {
+  const results = await retrieve(userMessage, { limit: 5 });
 
-  addMessage(sessionId, {
-    role: 'user',
-    content: userMessage,
-    timestamp: Date.now(),
-  });
-
-  // Step 1: Pre-fetch RAG — search ALL embedded sources
-  const ragResults = await retrieve(userMessage, {
-    limit: 5,
-  });
-
-  // Build RAG context string for the system prompt
-  const ragContext =
-    ragResults.length > 0
-      ? ragResults
+  const context =
+    results.length === 0
+      ? ''
+      : results
           .map((r, i) => {
             const meta = r.document.metadata;
             const ref = meta.sourceRef ? ` | ${meta.sourceRef}` : '';
-            const date = meta.timestamp ? ` | ${meta.timestamp.toString().slice(0, 10)}` : '';
-            const relevance = r.score >= 0.015 ? 'high' : r.score >= 0.008 ? 'medium' : 'low';
+            const dateValue = meta.timestamp ? meta.timestamp.slice(0, 10) : meta.displayDate;
+            const date = dateValue ? ` | ${dateValue}` : '';
+            const relevance =
+              r.score >= RELEVANCE_THRESHOLDS.high
+                ? 'high'
+                : r.score >= RELEVANCE_THRESHOLDS.medium
+                  ? 'medium'
+                  : 'low';
             return `[${i + 1}] (${r.document.source}${ref}${date} | relevance: ${relevance})\n${r.document.content}`;
           })
-          .join('\n\n')
-      : '';
+          .join('\n\n');
 
-  // Attribute sources from RAG results that made it through fusion
-  for (const r of ragResults.slice(0, 2)) {
-    if (r.score >= MIN_FINAL_SCORE) sources.add(r.document.source);
-  }
+  const attributedSources = results
+    .slice(0, 2)
+    .filter((r) => r.score >= RELEVANCE_THRESHOLDS.attribute)
+    .map((r) => r.document.source);
 
-  // Step 2: Decide if planner is needed
-  // Skip planner (saves ~500-1000ms) when RAG is confident and no live-data signals
-  const LIVE_DATA_PATTERN =
-    /\b(journal|mood|streak|weather|song|commit|github|repo|readme|code|coding|push|last time|this week|this month|currently|recently|latest)\b/i;
-  const hasHighConfidenceRAG = ragResults.length > 0 && ragResults[0].score >= 0.012;
-  const needsLiveData = LIVE_DATA_PATTERN.test(userMessage);
+  return { results, context, attributedSources };
+}
 
-  let tools: ReturnType<typeof toolRegistry.getOpenAITools> = [];
+// ============================================================
+// Step 3 — Tool selection (planner or shortcut)
+// ============================================================
+async function selectTools(
+  userMessage: string,
+  rag: RagPhase,
+  onStream: StreamCallback,
+  signal: AbortSignal | undefined,
+): Promise<OpenAITool[]> {
+  const topScore = rag.results[0]?.score ?? 0;
+  const ragIsConfident = topScore >= RAG_CONFIDENCE_THRESHOLD;
+  const queryNeedsLiveData = LIVE_DATA_PATTERN.test(userMessage);
 
-  if (hasHighConfidenceRAG && !needsLiveData) {
+  if (ragIsConfident && !queryNeedsLiveData) {
     onStream({ type: 'plan', data: { tools: [], reasoning: 'RAG confident, skipping planner' } });
-  } else {
-    const ragSummary =
-      ragResults.length > 0
-        ? ragResults
-            .map((r) => `[${r.document.source}] ${r.document.content.slice(0, 150)}`)
-            .join('\n')
-        : '';
-    const plan = await planQuery(userMessage, ragSummary);
-    onStream({ type: 'plan', data: plan });
-
-    if (plan.tools.length > 0) {
-      const allTools = toolRegistry.getOpenAITools();
-      tools = allTools.filter((t) => plan.tools.includes(t.function.name));
-    }
+    return [];
   }
 
-  // Step 3: Build LLM messages with RAG baked into system prompt
-  const contextMessages = getContextMessages(sessionId);
+  const ragSummary = rag.results
+    .map((r) => `[${r.document.source}] ${r.document.content.slice(0, 150)}`)
+    .join('\n');
 
-  const openaiMessages: OpenAI.ChatCompletionMessageParam[] = [
-    { role: 'system', content: getSystemPrompt(timezone, ragContext) },
-    ...contextMessages.map((m) => ({
-      role: m.role as 'user' | 'assistant',
-      content: m.content,
-    })),
-  ];
+  const plan = await planQuery(userMessage, ragSummary, signal);
+  onStream({ type: 'plan', data: plan });
 
-  // Step 4: LLM call with streaming + optional tool loop
-  let iterations = 0;
-  let finalContent = '';
+  if (plan.tools.length === 0) return [];
 
-  while (iterations < MAX_TOOL_ITERATIONS) {
-    iterations++;
+  return toolRegistry.getOpenAITools().filter((t) => plan.tools.includes(t.function.name));
+}
 
-    const response = await openai.chat.completions.create({
+// ============================================================
+// Step 4 — Streaming turn (one LLM call; may emit tool calls)
+// ============================================================
+interface PendingToolCall {
+  id: string;
+  name: string;
+  args: string;
+}
+
+interface StreamTurnResult {
+  content: string;
+  toolCalls: PendingToolCall[];
+}
+
+async function runStreamingTurn(
+  messages: OpenAI.ChatCompletionMessageParam[],
+  tools: OpenAITool[],
+  onStream: StreamCallback,
+  signal: AbortSignal | undefined,
+): Promise<StreamTurnResult> {
+  const response = await openai.chat.completions.create(
+    {
       model: AGENT_MODEL,
-      messages: openaiMessages,
+      messages,
       tools: tools.length > 0 ? tools : undefined,
       stream: true,
-    });
+    },
+    { signal },
+  );
 
-    const currentToolCalls = new Map<number, { id: string; name: string; args: string }>();
-    let hasToolCalls = false;
-    let streamedContent = '';
+  const calls = new Map<number, PendingToolCall>();
+  let content = '';
 
-    try {
-      for await (const chunk of response) {
-        const delta = chunk.choices[0]?.delta;
+  for await (const chunk of response) {
+    const delta = chunk.choices[0]?.delta;
+    if (!delta) continue;
 
-        if (delta?.content) {
-          streamedContent += delta.content;
-          onStream({ type: 'token', data: delta.content });
-        }
-
-        if (delta?.tool_calls) {
-          hasToolCalls = true;
-          for (const tc of delta.tool_calls) {
-            if (!currentToolCalls.has(tc.index)) {
-              currentToolCalls.set(tc.index, {
-                id: tc.id ?? '',
-                name: tc.function?.name ?? '',
-                args: '',
-              });
-            }
-            const existing = currentToolCalls.get(tc.index)!;
-            if (tc.id) existing.id = tc.id;
-            if (tc.function?.name) existing.name = tc.function.name;
-            if (tc.function?.arguments) existing.args += tc.function.arguments;
-          }
-        }
-      }
-    } catch (streamErr) {
-      console.error('[agent] Stream error:', streamErr);
-      throw streamErr;
+    if (delta.content) {
+      content += delta.content;
+      onStream({ type: 'token', data: delta.content });
     }
 
-    if (!hasToolCalls) {
-      finalContent = streamedContent;
+    if (delta.tool_calls) {
+      for (const tc of delta.tool_calls) {
+        const existing = calls.get(tc.index) ?? { id: '', name: '', args: '' };
+        if (tc.id) existing.id = tc.id;
+        if (tc.function?.name) existing.name = tc.function.name;
+        if (tc.function?.arguments) existing.args += tc.function.arguments;
+        calls.set(tc.index, existing);
+      }
+    }
+  }
+
+  return { content, toolCalls: Array.from(calls.values()) };
+}
+
+// ============================================================
+// Step 5 — Execute tool calls and append results to message history
+// ============================================================
+async function executeToolCalls(
+  toolCalls: PendingToolCall[],
+  messages: OpenAI.ChatCompletionMessageParam[],
+  onStream: StreamCallback,
+  sources: Set<string>,
+): Promise<void> {
+  messages.push({
+    role: 'assistant',
+    content: null,
+    tool_calls: toolCalls.map((tc) => ({
+      id: tc.id,
+      type: 'function' as const,
+      function: { name: tc.name, arguments: tc.args },
+    })),
+  });
+
+  for (const tc of toolCalls) {
+    let parsedArgs: Record<string, unknown>;
+    try {
+      parsedArgs = JSON.parse(tc.args);
+    } catch {
+      parsedArgs = {};
+    }
+
+    onStream({ type: 'tool_call', data: { id: tc.id, name: tc.name, arguments: parsedArgs } });
+
+    const result = await toolRegistry.execute(tc.name, parsedArgs);
+    sources.add(result.source);
+
+    onStream({ type: 'tool_result', data: { name: tc.name, result } });
+
+    messages.push({
+      role: 'tool',
+      tool_call_id: tc.id,
+      content: JSON.stringify(result.data),
+    });
+  }
+}
+
+// ============================================================
+// Orchestrator
+// ============================================================
+/**
+ * Pipeline:
+ *   1. Persist user message
+ *   2. Prefetch RAG (single embed → semantic + keyword + temporal search)
+ *   3. Decide tools (skip planner if RAG is confident and no live-data signal)
+ *   4. Build OpenAI messages with RAG context in the system prompt
+ *   5. Loop: stream one LLM turn → execute any tool calls → re-stream → ...
+ *   6. Emit attributed sources + done, persist assistant message
+ */
+export async function runAgent(options: AgentRunOptions): Promise<string> {
+  const { sessionId, userMessage, onStream, timezone, signal } = options;
+  const sources = new Set<string>();
+
+  addMessage(sessionId, { role: 'user', content: userMessage, timestamp: Date.now() });
+
+  const rag = await prefetchRag(userMessage);
+  for (const s of rag.attributedSources) sources.add(s);
+
+  const tools = await selectTools(userMessage, rag, onStream, signal);
+
+  const history = getContextMessages(sessionId);
+  const messages: OpenAI.ChatCompletionMessageParam[] = [
+    { role: 'system', content: buildSystemPrompt(timezone, rag.context) },
+    ...history.map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+  ];
+
+  let finalContent = '';
+  for (let iteration = 0; iteration < MAX_TOOL_ITERATIONS; iteration++) {
+    let turn: StreamTurnResult;
+    try {
+      turn = await runStreamingTurn(messages, tools, onStream, signal);
+    } catch (err) {
+      log.error('LLM stream failed', {
+        iteration,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      throw err;
+    }
+
+    if (turn.toolCalls.length === 0) {
+      finalContent = turn.content;
       break;
     }
 
-    // Execute tool calls
-    openaiMessages.push({
-      role: 'assistant',
-      content: null,
-      tool_calls: Array.from(currentToolCalls.values()).map((tc) => ({
-        id: tc.id,
-        type: 'function' as const,
-        function: { name: tc.name, arguments: tc.args },
-      })),
-    });
-
-    for (const tc of currentToolCalls.values()) {
-      let parsedArgs: Record<string, unknown>;
-      try {
-        parsedArgs = JSON.parse(tc.args);
-      } catch {
-        parsedArgs = {};
-      }
-
-      onStream({ type: 'tool_call', data: { id: tc.id, name: tc.name, arguments: parsedArgs } });
-
-      const result = await toolRegistry.execute(tc.name, parsedArgs);
-      sources.add(result.source);
-
-      onStream({ type: 'tool_result', data: { name: tc.name, result } });
-
-      openaiMessages.push({
-        role: 'tool',
-        tool_call_id: tc.id,
-        content: JSON.stringify(result.data),
-      });
-    }
+    await executeToolCalls(turn.toolCalls, messages, onStream, sources);
   }
 
-  // Stream sources
-  const sourceList = Array.from(sources);
-  if (sourceList.length > 0) {
-    onStream({ type: 'sources', data: sourceList });
+  if (sources.size > 0) {
+    onStream({ type: 'sources', data: Array.from(sources) });
   }
 
-  addMessage(sessionId, {
-    role: 'assistant',
-    content: finalContent,
-    timestamp: Date.now(),
-  });
+  addMessage(sessionId, { role: 'assistant', content: finalContent, timestamp: Date.now() });
 
   onStream({ type: 'done', data: null });
   return finalContent;

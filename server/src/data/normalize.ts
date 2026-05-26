@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { STOP_WORDS } from '../utils/text.js';
 import type { DataDocument, DataSource, DocumentMetadata } from '../types/index.js';
 
 /**
@@ -31,10 +32,11 @@ export function createDocument(
     id: deterministicId(source, metadata.sourceRef, trimmed),
     source,
     content: trimmed,
-    metadata: {
-      ...metadata,
-      timestamp: metadata.timestamp ?? new Date().toISOString(),
-    },
+    // Pass metadata through as-is. Callers are responsible for providing
+    // ISO timestamps when chronological ordering matters (newsletters);
+    // sources without a meaningful publish date (resume, knowledge) leave
+    // timestamp undefined and use displayDate for human-readable strings.
+    metadata: { ...metadata },
   };
 }
 
@@ -43,79 +45,14 @@ export function createDocument(
  * These aid retrieval by giving the re-ranker more signal.
  */
 export function extractKeywords(text: string, maxKeywords: number = 8): string[] {
-  const STOP = new Set([
-    'the',
-    'is',
-    'at',
-    'which',
-    'on',
-    'a',
-    'an',
-    'and',
-    'or',
-    'but',
-    'in',
-    'with',
-    'to',
-    'for',
-    'of',
-    'not',
-    'no',
-    'can',
-    'had',
-    'has',
-    'have',
-    'was',
-    'were',
-    'been',
-    'be',
-    'are',
-    'do',
-    'does',
-    'did',
-    'will',
-    'would',
-    'could',
-    'should',
-    'its',
-    'his',
-    'her',
-    'my',
-    'your',
-    'our',
-    'their',
-    'this',
-    'that',
-    'from',
-    'by',
-    'as',
-    'all',
-    'also',
-    'more',
-    'about',
-    'into',
-    'than',
-    'them',
-    'then',
-    'been',
-    'who',
-    'what',
-    'how',
-    'when',
-    'where',
-    'why',
-    'just',
-    'like',
-  ]);
-
   const words = text
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, '')
     .split(/\s+/);
-  const freq = new Map<string, number>();
 
+  const freq = new Map<string, number>();
   for (const word of words) {
-    if (word.length < 3 || STOP.has(word)) continue;
+    if (word.length < 3 || STOP_WORDS.has(word)) continue;
     freq.set(word, (freq.get(word) || 0) + 1);
   }
 

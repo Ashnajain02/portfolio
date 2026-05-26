@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { toolRegistry } from './registry.js';
 import {
   fetchJournalStats,
@@ -5,10 +6,12 @@ import {
   formatJournalStats,
   formatJournalEntry,
 } from '../data/journal.js';
-import type { ToolDefinition } from '../types/index.js';
 import { getErrorMessage } from '../utils/errors.js';
+import type { ToolDefinition } from '../types/index.js';
 
-const searchJournalStats: ToolDefinition = {
+const searchJournalSchema = z.object({}).strict();
+
+const searchJournalStats: ToolDefinition<typeof searchJournalSchema> = {
   name: 'searchJournal',
   description: [
     "Fetch all of Ashna's aggregated journaling statistics.",
@@ -16,11 +19,7 @@ const searchJournalStats: ToolDefinition = {
     'music stats, weather patterns, location, writing habits, last/first entry dates.',
     'For specific entries on a date (mood/weather/song), use getJournalEntry instead.',
   ].join(' '),
-  parameters: {
-    type: 'object',
-    properties: {},
-    additionalProperties: false,
-  },
+  inputSchema: searchJournalSchema,
   execute: async () => {
     try {
       const stats = await fetchJournalStats();
@@ -32,13 +31,32 @@ const searchJournalStats: ToolDefinition = {
         source: 'journal',
       };
     } catch (err) {
-      const message = getErrorMessage(err);
-      return { success: false, data: null, source: 'journal', error: message };
+      return { success: false, data: null, source: 'journal', error: getErrorMessage(err) };
     }
   },
 };
 
-const getJournalEntry: ToolDefinition = {
+const getJournalEntrySchema = z
+  .object({
+    year: z.number().int().min(2000).max(2100).describe('Year (e.g., 2026). Required.'),
+    month: z
+      .number()
+      .int()
+      .min(1)
+      .max(12)
+      .optional()
+      .describe('Month (1-12). Optional — omit to get all entries for the year.'),
+    day: z
+      .number()
+      .int()
+      .min(1)
+      .max(31)
+      .optional()
+      .describe('Day (1-31). Optional — omit to get all entries for the month.'),
+  })
+  .strict();
+
+const getJournalEntry: ToolDefinition<typeof getJournalEntrySchema> = {
   name: 'getJournalEntry',
   description: [
     'Fetch journal entry metadata for a specific date.',
@@ -46,33 +64,11 @@ const getJournalEntry: ToolDefinition = {
     'song (name, artist, album), and reflection prompt for entries on that date.',
     'Does NOT return actual journal text content.',
     "Use this when asked about a specific day's journal — mood, weather, song, time, location.",
-    'To find the most recent entry date, first call searchJournal with category "activity" to get lastEntryDate,',
+    'To find the most recent entry date, first call searchJournal to get lastEntryDate,',
     'then call this tool with that date.',
   ].join(' '),
-  parameters: {
-    type: 'object',
-    properties: {
-      year: {
-        type: 'number',
-        description: 'Year (e.g., 2026). Required.',
-      },
-      month: {
-        type: 'number',
-        description: 'Month (1-12). Optional — omit to get all entries for the year.',
-      },
-      day: {
-        type: 'number',
-        description: 'Day (1-31). Optional — omit to get all entries for the month.',
-      },
-    },
-    required: ['year'],
-    additionalProperties: false,
-  },
-  execute: async (args) => {
-    const year = args.year as number;
-    const month = args.month as number | undefined;
-    const day = args.day as number | undefined;
-
+  inputSchema: getJournalEntrySchema,
+  execute: async ({ year, month, day }) => {
     try {
       const result = await fetchJournalEntries({ year, month, day });
 
@@ -114,8 +110,7 @@ const getJournalEntry: ToolDefinition = {
         source: 'journal',
       };
     } catch (err) {
-      const message = getErrorMessage(err);
-      return { success: false, data: null, source: 'journal', error: message };
+      return { success: false, data: null, source: 'journal', error: getErrorMessage(err) };
     }
   },
 };

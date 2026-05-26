@@ -9,61 +9,55 @@ import {
   getDocumentCounts,
   closePool,
 } from '../rag/vectorStore.js';
+import { createLogger } from '../utils/logger.js';
 import type { DataDocument, DataSource } from '../types/index.js';
+
+const log = createLogger('seed');
 
 async function seedSource(
   name: string,
   source: DataSource,
   getDocs: () => DataDocument[] | Promise<DataDocument[]>,
 ) {
-  console.log(`\n[seed] --- ${name} ---`);
+  log.info('Seeding source', { name });
 
   const docs = await getDocs();
-  console.log(`[seed] ${docs.length} documents to embed`);
-
   if (docs.length === 0) {
-    console.log(`[seed] Skipping ${name} — no documents`);
+    log.info('Skipping source — no documents', { name });
     return;
   }
 
   const cleared = await clearSource(source);
-  console.log(`[seed] Cleared ${cleared} existing ${name} documents`);
+  log.info('Cleared existing documents', { name, cleared });
 
-  console.log(`[seed] Generating embeddings...`);
+  log.info('Generating embeddings', { name, count: docs.length });
   const texts = docs.map((d) => d.content);
   const embeddings = await embedBatch(texts);
 
-  console.log(`[seed] Upserting ${docs.length} documents...`);
+  log.info('Upserting documents', { name, count: docs.length });
   for (let i = 0; i < docs.length; i++) {
     await upsertDocument(docs[i], embeddings[i]);
   }
 
-  console.log(`[seed] ${name} done!`);
+  log.info('Source done', { name });
 }
 
 async function seed() {
-  console.log('[seed] Starting full seed...');
+  log.info('Starting full seed');
   await initVectorStore();
 
-  // 1. Resume
   await seedSource('Resume', 'resume', getResumeDocuments);
-
-  // 2. Newsletter articles (from Beehiiv API)
   await seedSource('Newsletter', 'newsletter', getNewsletterDocuments);
-
-  // 3. Personal knowledge base
   await seedSource('Knowledge Base', 'general', getKnowledgeDocuments);
 
-  // Summary
   const counts = await getDocumentCounts();
-  console.log('\n[seed] Final document counts:', counts);
-  console.log(`[seed] Total: ${Object.values(counts).reduce((a, b) => a + b, 0)} documents`);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  log.info('Seed complete', { counts, total });
 
   await closePool();
-  console.log('[seed] All done!');
 }
 
 seed().catch((err) => {
-  console.error('[seed] Error:', err);
+  log.error('Seed failed', { error: err instanceof Error ? err.message : String(err) });
   process.exit(1);
 });

@@ -165,7 +165,9 @@ export function getResumeDocuments(): DataDocument[] {
     ),
   );
 
-  // Each experience entry
+  // Each experience entry. Resume dates ("Sept 2024 - Present") aren't ISO,
+  // so they go in displayDate; timestamp is left undefined and resume entries
+  // are not chronologically ordered by the temporal-search path.
   for (const exp of RESUME_DATA.experience) {
     const text = [`${exp.title} at ${exp.company} (${exp.date}).`, ...exp.bullets].join(' ');
 
@@ -177,7 +179,7 @@ export function getResumeDocuments(): DataDocument[] {
           title: `${exp.title} - ${exp.company}`,
           tags: ['experience', 'work', exp.company.toLowerCase(), ...extractKeywords(chunk)],
           sourceRef: `Resume > Experience > ${exp.company} (${exp.date})`,
-          timestamp: exp.date,
+          displayDate: exp.date,
         }),
       );
     }
@@ -197,7 +199,7 @@ export function getResumeDocuments(): DataDocument[] {
         tags: ['project', ...extractKeywords(projText)],
         sourceRef: `Resume > Projects > ${proj.title}`,
         url: proj.url,
-        timestamp: proj.date,
+        displayDate: proj.date,
       }),
     );
   }
@@ -211,7 +213,7 @@ export function getResumeDocuments(): DataDocument[] {
         title: award.title,
         tags: ['award', 'leadership', ...extractKeywords(awardText)],
         sourceRef: `Resume > Awards > ${award.title}`,
-        timestamp: award.date,
+        displayDate: award.date,
       }),
     );
   }
