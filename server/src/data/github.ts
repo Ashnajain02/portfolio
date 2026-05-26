@@ -79,7 +79,7 @@ async function cachedFetch<T>(url: string): Promise<T> {
     throw new Error(`GitHub API ${response.status}: ${response.statusText}`);
   }
 
-  const data = await response.json() as T;
+  const data = (await response.json()) as T;
   evictStaleCache();
   cache.set(url, { data, fetchedAt: Date.now() });
   return data;
@@ -93,7 +93,7 @@ export async function fetchRepos(limit: number = 20): Promise<GitHubRepo[]> {
   const repos = await cachedFetch<GitHubRepo[]>(
     `${GITHUB_API}/users/${GITHUB_USERNAME}/repos?sort=pushed&per_page=${limit}`,
   );
-  return repos.filter(r => !r.fork);
+  return repos.filter((r) => !r.fork);
 }
 
 export async function fetchReadme(repo: string): Promise<string | null> {
@@ -110,7 +110,10 @@ export async function fetchReadme(repo: string): Promise<string | null> {
   }
 }
 
-export async function fetchRecentCommits(repo: string, limit: number = 10): Promise<GitHubCommit[]> {
+export async function fetchRecentCommits(
+  repo: string,
+  limit: number = 10,
+): Promise<GitHubCommit[]> {
   return cachedFetch<GitHubCommit[]>(
     `${GITHUB_API}/repos/${GITHUB_USERNAME}/${repo}/commits?per_page=${limit}`,
   );
@@ -124,7 +127,9 @@ export async function getGitHubSummary(): Promise<string> {
 
   const lines: string[] = [];
 
-  lines.push(`GitHub profile: ${profile.login} (${profile.name || 'Ashna Jain'}). ${profile.public_repos} public repos. ${profile.followers} followers.`);
+  lines.push(
+    `GitHub profile: ${profile.login} (${profile.name || 'Ashna Jain'}). ${profile.public_repos} public repos. ${profile.followers} followers.`,
+  );
 
   if (profile.bio) {
     lines.push(`Bio: ${profile.bio}`);

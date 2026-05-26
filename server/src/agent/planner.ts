@@ -30,16 +30,16 @@ Decision rules:
 Respond with JSON only:
 { "needsTools": true/false, "tools": ["toolName"], "reasoning": "one sentence" }`;
 
-export async function planQuery(
-  userMessage: string,
-  ragSummary: string,
-): Promise<AgentPlan> {
+export async function planQuery(userMessage: string, ragSummary: string): Promise<AgentPlan> {
   try {
     const response = await openai.chat.completions.create({
       model: PLANNER_MODEL,
       messages: [
         { role: 'system', content: PLANNER_PROMPT },
-        { role: 'user', content: `Question: ${userMessage}\n\nRetrieved context:\n${ragSummary || '(no relevant documents found)'}` },
+        {
+          role: 'user',
+          content: `Question: ${userMessage}\n\nRetrieved context:\n${ragSummary || '(no relevant documents found)'}`,
+        },
       ],
       response_format: { type: 'json_object' },
       temperature: 0,
@@ -53,10 +53,11 @@ export async function planQuery(
     const needsTools = parsed.needsTools === true;
 
     // Validate tool names against registry — drop any hallucinated names
-    const validTools = toolRegistry.getOpenAITools().map(t => t.function.name);
-    const requestedTools = needsTools && Array.isArray(parsed.tools)
-      ? parsed.tools.filter((t: string) => validTools.includes(t))
-      : [];
+    const validTools = toolRegistry.getOpenAITools().map((t) => t.function.name);
+    const requestedTools =
+      needsTools && Array.isArray(parsed.tools)
+        ? parsed.tools.filter((t: string) => validTools.includes(t))
+        : [];
 
     return {
       tools: requestedTools,

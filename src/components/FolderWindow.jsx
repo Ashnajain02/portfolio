@@ -1,15 +1,28 @@
-import { motion } from 'framer-motion'
+import { motion } from 'framer-motion';
 
 function GalleryContent({ content }) {
   return (
     <>
-      <motion.h2 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+      <motion.h2
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.15 }}
+      >
         {content.title}
       </motion.h2>
-      <motion.h3 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+      <motion.h3
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+      >
         {content.subtitle}
       </motion.h3>
-      <motion.div className="photo-grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }}>
+      <motion.div
+        className="photo-grid"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.25 }}
+      >
         {content.photos.map((photo, i) => (
           <motion.div
             key={i}
@@ -31,21 +44,21 @@ function GalleryContent({ content }) {
         ))}
       </motion.div>
     </>
-  )
+  );
 }
 
 export default function FolderWindow({ folder, origin, onClose }) {
-  const windowWidth = 560
-  const windowHeight = 500
-  const targetX = (window.innerWidth - windowWidth) / 2
-  const targetY = (window.innerHeight - windowHeight) / 2
+  const windowWidth = 560;
+  const windowHeight = 500;
+  const targetX = (window.innerWidth - windowWidth) / 2;
+  const targetY = (window.innerHeight - windowHeight) / 2;
 
   const renderContent = () => {
     if (folder.type === 'gallery') {
-      return <GalleryContent content={folder.content} />
+      return <GalleryContent content={folder.content} />;
     }
-    return null
-  }
+    return null;
+  };
 
   return (
     <>
@@ -82,10 +95,8 @@ export default function FolderWindow({ folder, origin, onClose }) {
           <span className="window-title">{folder.name}</span>
           <div style={{ width: 54 }} />
         </div>
-        <div className="window-content">
-          {renderContent()}
-        </div>
+        <div className="window-content">{renderContent()}</div>
       </motion.div>
     </>
-  )
+  );
 }

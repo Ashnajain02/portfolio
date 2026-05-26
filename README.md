@@ -123,24 +123,24 @@ DATA LAYER:
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 18, Framer Motion, Vite |
-| Backend | Express, TypeScript, Zod |
-| LLM | GPT-4o (agent), GPT-4o-mini (query planner) |
-| Embeddings | text-embedding-3-small (1536d) |
-| Vector DB | Neon PostgreSQL + pgvector |
-| Retrieval | Reciprocal Rank Fusion (semantic + keyword + temporal), source diversity |
-| Deployment | Vercel (frontend), Railway (backend) |
-| Data Sources | Resume, Beehiiv newsletter, Eternal Entries journal API, GitHub API |
+| Layer        | Technology                                                               |
+| ------------ | ------------------------------------------------------------------------ |
+| Frontend     | React 18, Framer Motion, Vite                                            |
+| Backend      | Express, TypeScript, Zod                                                 |
+| LLM          | GPT-4o (agent), GPT-4o-mini (query planner)                              |
+| Embeddings   | text-embedding-3-small (1536d)                                           |
+| Vector DB    | Neon PostgreSQL + pgvector                                               |
+| Retrieval    | Reciprocal Rank Fusion (semantic + keyword + temporal), source diversity |
+| Deployment   | Vercel (frontend), Fly.io (backend)                                      |
+| Data Sources | Resume, Beehiiv newsletter, Eternal Entries journal API, GitHub API      |
 
 ## Tools
 
-| Tool | What it does |
-|------|-------------|
-| `searchJournal` | Aggregated journaling stats (mood trends, streaks, time patterns, music, weather) |
-| `getJournalEntry` | Per-date entry metadata (mood, weather, song, location, time) |
-| `searchGithub` | GitHub profile, repo list, commits, or README content |
+| Tool              | What it does                                                                      |
+| ----------------- | --------------------------------------------------------------------------------- |
+| `searchJournal`   | Aggregated journaling stats (mood trends, streaks, time patterns, music, weather) |
+| `getJournalEntry` | Per-date entry metadata (mood, weather, song, location, time)                     |
+| `searchGithub`    | GitHub profile, repo list, commits, or README content                             |
 
 RAG search (resume, newsletter, knowledge base) is **pre-fetched before the LLM runs** — not a tool call. Cross-source reasoning is handled by the LLM calling multiple tools in one turn.
 

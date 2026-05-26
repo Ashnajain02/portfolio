@@ -59,10 +59,7 @@ export async function initVectorStore(): Promise<void> {
 /**
  * Upserts a document with its embedding into the vector store.
  */
-export async function upsertDocument(
-  doc: DataDocument,
-  embedding: number[],
-): Promise<void> {
+export async function upsertDocument(doc: DataDocument, embedding: number[]): Promise<void> {
   const db = getPool();
 
   await db.query(
@@ -72,13 +69,7 @@ export async function upsertDocument(
        content = EXCLUDED.content,
        metadata = EXCLUDED.metadata,
        embedding = EXCLUDED.embedding`,
-    [
-      doc.id,
-      doc.source,
-      doc.content,
-      JSON.stringify(doc.metadata),
-      `[${embedding.join(',')}]`,
-    ],
+    [doc.id, doc.source, doc.content, JSON.stringify(doc.metadata), `[${embedding.join(',')}]`],
   );
 }
 
@@ -125,15 +116,23 @@ export async function searchSimilar(
 
   const result = await db.query(query, params);
 
-  return result.rows.map((row: { id: string; source: string; content: string; metadata: Record<string, unknown>; score: string }) => ({
-    document: {
-      id: row.id,
-      source: row.source as DataSource,
-      content: row.content,
-      metadata: row.metadata,
-    },
-    score: parseFloat(row.score) || 0,
-  }));
+  return result.rows.map(
+    (row: {
+      id: string;
+      source: string;
+      content: string;
+      metadata: Record<string, unknown>;
+      score: string;
+    }) => ({
+      document: {
+        id: row.id,
+        source: row.source as DataSource,
+        content: row.content,
+        metadata: row.metadata,
+      },
+      score: parseFloat(row.score) || 0,
+    }),
+  );
 }
 
 /**
@@ -153,7 +152,7 @@ export async function searchByKeywords(
   let paramIdx = 1;
 
   // Match any keyword in the JSONB tags array OR in content
-  const keywordConditions = keywords.map(kw => {
+  const keywordConditions = keywords.map((kw) => {
     const kwParam = `$${paramIdx++}`;
     params.push(`%${kw}%`);
     return `(content ILIKE ${kwParam} OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(metadata->'tags') t WHERE t ILIKE ${kwParam}))`;
@@ -169,10 +168,12 @@ export async function searchByKeywords(
 
   const result = await db.query(
     `SELECT id, source, content, metadata,
-       (${keywords.map((_, i) => {
-         const kwParam = `$${i + 1}`;
-         return `CASE WHEN content ILIKE ${kwParam} THEN 0.15 ELSE 0 END + CASE WHEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(metadata->'tags') t WHERE t ILIKE ${kwParam}) THEN 0.2 ELSE 0 END`;
-       }).join(' + ')}) AS keyword_score
+       (${keywords
+         .map((_, i) => {
+           const kwParam = `$${i + 1}`;
+           return `CASE WHEN content ILIKE ${kwParam} THEN 0.15 ELSE 0 END + CASE WHEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(metadata->'tags') t WHERE t ILIKE ${kwParam}) THEN 0.2 ELSE 0 END`;
+         })
+         .join(' + ')}) AS keyword_score
      FROM documents
      WHERE ${conditions.join(' AND ')}
      ORDER BY keyword_score DESC
@@ -180,15 +181,23 @@ export async function searchByKeywords(
     params,
   );
 
-  return result.rows.map((row: { id: string; source: string; content: string; metadata: Record<string, unknown>; keyword_score: string }) => ({
-    document: {
-      id: row.id,
-      source: row.source as DataSource,
-      content: row.content,
-      metadata: row.metadata,
-    },
-    score: parseFloat(row.keyword_score) || 0,
-  }));
+  return result.rows.map(
+    (row: {
+      id: string;
+      source: string;
+      content: string;
+      metadata: Record<string, unknown>;
+      keyword_score: string;
+    }) => ({
+      document: {
+        id: row.id,
+        source: row.source as DataSource,
+        content: row.content,
+        metadata: row.metadata,
+      },
+      score: parseFloat(row.keyword_score) || 0,
+    }),
+  );
 }
 
 /**
@@ -232,15 +241,17 @@ export async function searchByMetadata(options: {
     params,
   );
 
-  return result.rows.map((row: { id: string; source: string; content: string; metadata: Record<string, unknown> }) => ({
-    document: {
-      id: row.id,
-      source: row.source as DataSource,
-      content: row.content,
-      metadata: row.metadata,
-    },
-    score: 1.0, // Metadata matches are high-confidence
-  }));
+  return result.rows.map(
+    (row: { id: string; source: string; content: string; metadata: Record<string, unknown> }) => ({
+      document: {
+        id: row.id,
+        source: row.source as DataSource,
+        content: row.content,
+        metadata: row.metadata,
+      },
+      score: 1.0, // Metadata matches are high-confidence
+    }),
+  );
 }
 
 /**
@@ -258,10 +269,10 @@ export async function clearSource(source: DataSource): Promise<number> {
  */
 export async function getDocumentCounts(): Promise<Record<string, number>> {
   const db = getPool();
-  const result = await db.query(
-    'SELECT source, COUNT(*) as count FROM documents GROUP BY source',
+  const result = await db.query('SELECT source, COUNT(*) as count FROM documents GROUP BY source');
+  return Object.fromEntries(
+    result.rows.map((r: { source: string; count: string }) => [r.source, parseInt(r.count)]),
   );
-  return Object.fromEntries(result.rows.map((r: { source: string; count: string }) => [r.source, parseInt(r.count)]));
 }
 
 export async function closePool(): Promise<void> {

@@ -1,5 +1,21 @@
-import { v4 as uuid } from 'uuid';
+import { createHash } from 'node:crypto';
 import type { DataDocument, DataSource, DocumentMetadata } from '../types/index.js';
+
+/**
+ * Deterministic document ID derived from (source, sourceRef, content).
+ *
+ * Stable across re-seeds, so upserts are idempotent: identical content
+ * produces the same row instead of a new one. Content edits produce a
+ * fresh ID; orphans are cleared by the seed script via `clearSource`.
+ */
+function deterministicId(
+  source: DataSource,
+  sourceRef: string | undefined,
+  content: string,
+): string {
+  const key = `${source}:${sourceRef ?? ''}:${content}`;
+  return createHash('sha256').update(key).digest('hex').slice(0, 32);
+}
 
 /**
  * Creates a normalized DataDocument from raw source data.
@@ -10,10 +26,11 @@ export function createDocument(
   content: string,
   metadata: DocumentMetadata = {},
 ): DataDocument {
+  const trimmed = content.trim();
   return {
-    id: uuid(),
+    id: deterministicId(source, metadata.sourceRef, trimmed),
     source,
-    content: content.trim(),
+    content: trimmed,
     metadata: {
       ...metadata,
       timestamp: metadata.timestamp ?? new Date().toISOString(),
@@ -27,16 +44,74 @@ export function createDocument(
  */
 export function extractKeywords(text: string, maxKeywords: number = 8): string[] {
   const STOP = new Set([
-    'the', 'is', 'at', 'which', 'on', 'a', 'an', 'and', 'or', 'but',
-    'in', 'with', 'to', 'for', 'of', 'not', 'no', 'can', 'had', 'has',
-    'have', 'was', 'were', 'been', 'be', 'are', 'do', 'does', 'did',
-    'will', 'would', 'could', 'should', 'its', 'his', 'her', 'my',
-    'your', 'our', 'their', 'this', 'that', 'from', 'by', 'as', 'all',
-    'also', 'more', 'about', 'into', 'than', 'them', 'then', 'been',
-    'who', 'what', 'how', 'when', 'where', 'why', 'just', 'like',
+    'the',
+    'is',
+    'at',
+    'which',
+    'on',
+    'a',
+    'an',
+    'and',
+    'or',
+    'but',
+    'in',
+    'with',
+    'to',
+    'for',
+    'of',
+    'not',
+    'no',
+    'can',
+    'had',
+    'has',
+    'have',
+    'was',
+    'were',
+    'been',
+    'be',
+    'are',
+    'do',
+    'does',
+    'did',
+    'will',
+    'would',
+    'could',
+    'should',
+    'its',
+    'his',
+    'her',
+    'my',
+    'your',
+    'our',
+    'their',
+    'this',
+    'that',
+    'from',
+    'by',
+    'as',
+    'all',
+    'also',
+    'more',
+    'about',
+    'into',
+    'than',
+    'them',
+    'then',
+    'been',
+    'who',
+    'what',
+    'how',
+    'when',
+    'where',
+    'why',
+    'just',
+    'like',
   ]);
 
-  const words = text.toLowerCase().replace(/[^a-z0-9\s-]/g, '').split(/\s+/);
+  const words = text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .split(/\s+/);
   const freq = new Map<string, number>();
 
   for (const word of words) {
@@ -59,10 +134,7 @@ export function extractKeywords(text: string, maxKeywords: number = 8): string[]
  * - Ellipsis (...)
  */
 function splitSentences(text: string): string[] {
-  // Split on sentence-ending punctuation followed by whitespace + uppercase or end
-  // Negative lookbehind avoids splitting on decimals, abbreviations, URLs
   const sentences: string[] = [];
-  let buffer = '';
 
   // Split by newlines first (preserves paragraph structure)
   const paragraphs = text.split(/\n+/);

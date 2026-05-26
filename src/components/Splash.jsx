@@ -1,6 +1,6 @@
-import { useRef, useEffect } from 'react'
-import { motion } from 'framer-motion'
-import { PROFILE } from '../data/siteConfig'
+import { useRef, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { PROFILE } from '../data/siteConfig';
 
 const letterVariants = {
   hidden: { y: 40, opacity: 0, rotateX: -90 },
@@ -24,29 +24,27 @@ const letterVariants = {
       delay: i * 0.02,
     },
   }),
-}
+};
 
 export default function Splash({ onComplete }) {
-  const name = PROFILE.name
-  const hasFired = useRef(false)
-  const timerRef = useRef(null)
+  const name = PROFILE.name;
+  const hasFired = useRef(false);
+  const timerRef = useRef(null);
 
   useEffect(() => {
-    return () => { if (timerRef.current) clearTimeout(timerRef.current) }
-  }, [])
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const handleComplete = () => {
-    if (hasFired.current) return
-    hasFired.current = true
-    timerRef.current = setTimeout(onComplete, 800)
-  }
+    if (hasFired.current) return;
+    hasFired.current = true;
+    timerRef.current = setTimeout(onComplete, 800);
+  };
 
   return (
-    <motion.div
-      className="splash-screen"
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.5 }}
-    >
+    <motion.div className="splash-screen" exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
       <div style={{ textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center', perspective: 600 }}>
           {name.split('').map((char, i) => (
@@ -109,5 +107,5 @@ export default function Splash({ onComplete }) {
         </motion.div>
       </div>
     </motion.div>
-  )
+  );
 }

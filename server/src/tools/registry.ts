@@ -50,7 +50,7 @@ class ToolRegistry {
     type: 'function';
     function: { name: string; description: string; parameters: Record<string, unknown> };
   }> {
-    return Array.from(this.tools.values()).map(tool => ({
+    return Array.from(this.tools.values()).map((tool) => ({
       type: 'function' as const,
       function: {
         name: tool.name,
@@ -59,7 +59,6 @@ class ToolRegistry {
       },
     }));
   }
-
 }
 
 export const toolRegistry = new ToolRegistry();

@@ -45,7 +45,9 @@ chatRouter.post('/', async (req: Request, res: Response) => {
 
   // Track client disconnect to avoid wasting resources
   let clientDisconnected = false;
-  res.on('close', () => { clientDisconnected = true; });
+  res.on('close', () => {
+    clientDisconnected = true;
+  });
 
   // Send session ID as first event
   sendEvent(res, { type: 'session', data: session.id });
@@ -66,7 +68,6 @@ chatRouter.post('/', async (req: Request, res: Response) => {
     res.end();
   }
 });
-
 
 function sendEvent(res: Response, event: { type: string; data: unknown }): void {
   res.write(`data: ${JSON.stringify(event)}\n\n`);

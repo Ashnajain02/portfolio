@@ -54,12 +54,12 @@ export async function embedBatch(texts: string[]): Promise<number[][]> {
   const results: number[][] = [];
 
   for (let i = 0; i < texts.length; i += BATCH_SIZE) {
-    const batch = texts.slice(i, i + BATCH_SIZE).map(t => t.replace(/\n/g, ' ').trim());
+    const batch = texts.slice(i, i + BATCH_SIZE).map((t) => t.replace(/\n/g, ' ').trim());
     const response = await openai.embeddings.create({
       model: EMBEDDING_MODEL,
       input: batch,
     });
-    results.push(...response.data.map(d => d.embedding));
+    results.push(...response.data.map((d) => d.embedding));
   }
 
   return results;

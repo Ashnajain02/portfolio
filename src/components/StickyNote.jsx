@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { motion } from 'framer-motion';
 
 export default function StickyNote({ title, content, color = 'yellow', style, delay = 0 }) {
   return (
@@ -25,5 +25,5 @@ export default function StickyNote({ title, content, color = 'yellow', style, de
       {title && <div className="sticky-note-title">{title}</div>}
       <div>{content}</div>
     </motion.div>
-  )
+  );
 }

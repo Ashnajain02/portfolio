@@ -1,15 +1,13 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import TopBar from './components/TopBar'
-import Desktop from './components/Desktop'
-import Dock from './components/Dock'
-import FolderWindow from './components/FolderWindow'
-import Splash from './components/Splash'
-import ContextMenu from './components/ContextMenu'
-import Notification from './components/Notification'
-import { PROFILE } from './data/siteConfig'
-
-
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import TopBar from './components/TopBar';
+import Desktop from './components/Desktop';
+import Dock from './components/Dock';
+import FolderWindow from './components/FolderWindow';
+import Splash from './components/Splash';
+import ContextMenu from './components/ContextMenu';
+import Notification from './components/Notification';
+import { PROFILE } from './data/siteConfig';
 
 function Wallpaper() {
   return (
@@ -21,63 +19,63 @@ function Wallpaper() {
       <div className="wallpaper-orb" />
       <div className="wallpaper-grid" />
     </div>
-  )
+  );
 }
 
 const TIPS = [
   { title: 'Welcome!', message: 'Click on any folder to explore my projects.' },
   { title: 'Tip', message: 'Try right-clicking on the desktop!' },
   { title: 'Tip', message: 'Everything is draggable — move things around!' },
-]
+];
 
 export default function App() {
-  const [openFolder, setOpenFolder] = useState(null)
-  const [folderOrigin, setFolderOrigin] = useState({ x: 0, y: 0 })
-  const [showSplash, setShowSplash] = useState(true)
-  const [contextMenu, setContextMenu] = useState(null)
-  const [notifications, setNotifications] = useState([])
-  const notifTimerRef = useRef(null)
+  const [openFolder, setOpenFolder] = useState(null);
+  const [folderOrigin, setFolderOrigin] = useState({ x: 0, y: 0 });
+  const [showSplash, setShowSplash] = useState(true);
+  const [contextMenu, setContextMenu] = useState(null);
+  const [notifications, setNotifications] = useState([]);
+  const notifTimerRef = useRef(null);
 
   // Show tips sequentially after splash
   useEffect(() => {
-    if (showSplash) return
-    let tipIndex = 0
+    if (showSplash) return;
+    let tipIndex = 0;
     const showNext = () => {
-      if (tipIndex >= TIPS.length) return
-      const tip = TIPS[tipIndex]
-      const id = Date.now() + tipIndex
-      setNotifications((prev) => [...prev, { id, ...tip }])
-      tipIndex++
-      notifTimerRef.current = setTimeout(showNext, 4000)
-    }
-    notifTimerRef.current = setTimeout(showNext, 1500)
-    return () => clearTimeout(notifTimerRef.current)
-  }, [showSplash])
+      if (tipIndex >= TIPS.length) return;
+      const tip = TIPS[tipIndex];
+      const id = Date.now() + tipIndex;
+      setNotifications((prev) => [...prev, { id, ...tip }]);
+      tipIndex++;
+      notifTimerRef.current = setTimeout(showNext, 4000);
+    };
+    notifTimerRef.current = setTimeout(showNext, 1500);
+    return () => clearTimeout(notifTimerRef.current);
+  }, [showSplash]);
 
   const dismissNotification = useCallback((id) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id))
-  }, [])
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  }, []);
 
   const handleFolderOpen = useCallback((folder, originRect) => {
     setFolderOrigin({
       x: originRect.x + originRect.width / 2,
       y: originRect.y + originRect.height / 2,
-    })
-    setOpenFolder(folder)
-  }, [])
+    });
+    setOpenFolder(folder);
+  }, []);
 
   const handleFolderClose = useCallback(() => {
-    setOpenFolder(null)
-  }, [])
+    setOpenFolder(null);
+  }, []);
 
   const handleContextMenu = useCallback((e) => {
-    e.preventDefault()
-    setContextMenu({ x: e.clientX, y: e.clientY })
-  }, [])
+    e.preventDefault();
+    setContextMenu({ x: e.clientX, y: e.clientY });
+  }, []);
 
   const handleClick = useCallback(() => {
-    setContextMenu((prev) => prev ? null : prev)
-  }, [])
+    setContextMenu((prev) => (prev ? null : prev));
+  }, []);
 
   return (
     <>
@@ -87,11 +85,7 @@ export default function App() {
 
       <Wallpaper />
 
-      <div
-        className="app-container"
-        onContextMenu={handleContextMenu}
-        onClick={handleClick}
-      >
+      <div className="app-container" onContextMenu={handleContextMenu} onClick={handleClick}>
         <TopBar />
         <Desktop onFolderOpen={handleFolderOpen} />
         <Dock />
@@ -117,14 +111,17 @@ export default function App() {
           <ContextMenu
             x={contextMenu.x}
             y={contextMenu.y}
-            onClose={() => setContextMenu(null)}
             onAction={(action) => {
-              setContextMenu(null)
+              setContextMenu(null);
               if (action === 'about') {
                 setNotifications((prev) => [
                   ...prev,
-                  { id: Date.now(), title: 'About', message: `Built with React + Framer Motion by ${PROFILE.name}` },
-                ])
+                  {
+                    id: Date.now(),
+                    title: 'About',
+                    message: `Built with React + Framer Motion by ${PROFILE.name}`,
+                  },
+                ]);
               }
             }}
           />
@@ -133,13 +130,9 @@ export default function App() {
 
       <AnimatePresence>
         {openFolder && (
-          <FolderWindow
-            folder={openFolder}
-            origin={folderOrigin}
-            onClose={handleFolderClose}
-          />
+          <FolderWindow folder={openFolder} origin={folderOrigin} onClose={handleFolderClose} />
         )}
       </AnimatePresence>
     </>
-  )
+  );
 }

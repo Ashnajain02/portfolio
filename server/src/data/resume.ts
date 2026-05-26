@@ -12,7 +12,6 @@ const RESUME_DATA = {
     phone: '508-471-0784',
     email: 'ashnajain02@gmail.com',
     github: 'github.com/ashnajain02',
-    
   },
   education: {
     school: 'University of Massachusetts Amherst',
@@ -67,35 +66,57 @@ const RESUME_DATA = {
       title: 'About Ashna (Portfolio + AI Agent)',
       url: 'https://about-ashna-jain.vercel.app/',
       date: 'March 2026 - Present',
-      description: 'Built a production-grade agentic AI system integrating a multi-source RAG pipeline using vector embeddings (pgvector) over structured and unstructured personal data. Designed a query planning and routing layer using GPT-4o-mini to dynamically select between semantic retrieval, tool execution, and multi-step reasoning. Implemented a tool orchestration framework with 7+ tools (GitHub, Beehiiv, Echo API, semantic search), enabling cross-source reasoning and real-time data integration. Optimized system performance through context window management, caching, and structured outputs, improving response latency and reducing token usage.',
+      description:
+        'Built a production-grade agentic AI system integrating a multi-source RAG pipeline using vector embeddings (pgvector) over structured and unstructured personal data. Designed a query planning and routing layer using GPT-4o-mini to dynamically select between semantic retrieval, tool execution, and multi-step reasoning. Implemented a tool orchestration framework with 7+ tools (GitHub, Beehiiv, Echo API, semantic search), enabling cross-source reasoning and real-time data integration. Optimized system performance through context window management, caching, and structured outputs, improving response latency and reducing token usage.',
     },
     {
       title: 'Echo',
       url: 'https://echo-entries.com/',
       date: 'May 2025 - Present',
-      description: 'Built Echo, a context-aware journaling platform that enriches entries with stunning UI for weather and song data, creating a more immersive and memory-linked journaling experience. Developed web and mobile frontend and created supporting RESTful API endpoints on a Node.js backend.',
+      description:
+        'Built Echo, a context-aware journaling platform that enriches entries with stunning UI for weather and song data, creating a more immersive and memory-linked journaling experience. Developed web and mobile frontend and created supporting RESTful API endpoints on a Node.js backend.',
     },
   ],
   awards: [
     {
       title: "Won 2nd Place SF Tech Week Hackathon - $20,000 Prize ('Shift Up')",
       date: 'Oct 2025',
-      description: 'Part of a team of 3 that pitched a solution to help displaced workers combat job loss in the world of AI. Awarded $20,000 prize. Used intelligent prompting to develop a functional full-stack prototype with minimal errors.',
+      description:
+        'Part of a team of 3 that pitched a solution to help displaced workers combat job loss in the world of AI. Awarded $20,000 prize. Used intelligent prompting to develop a functional full-stack prototype with minimal errors.',
     },
   ],
   skills: {
     coursework: [
-      'Data Structures and Algorithms', 'Networking', 'Search Engines',
-      'Databases', 'Artificial Intelligence', 'Machine Learning',
+      'Data Structures and Algorithms',
+      'Networking',
+      'Search Engines',
+      'Databases',
+      'Artificial Intelligence',
+      'Machine Learning',
       'Secure Distributed Systems',
     ],
     technical: [
-      'Python', 'Java', 'JavaScript', 'SQL', 'TypeScript',
-      'Node.js', 'Express', 'React', 'PostgreSQL', 'MongoDB',
-      'Supabase', 'GCP', 'Azure', 'pgvector', 'Neon',
-      'LLM Application Development', 'RAG',
-      'Tool Calling & Agent Orchestration', 'Embeddings',
-      'Semantic Search', 'Context & Memory Systems',
+      'Python',
+      'Java',
+      'JavaScript',
+      'SQL',
+      'TypeScript',
+      'Node.js',
+      'Express',
+      'React',
+      'PostgreSQL',
+      'MongoDB',
+      'Supabase',
+      'GCP',
+      'Azure',
+      'pgvector',
+      'Neon',
+      'LLM Application Development',
+      'RAG',
+      'Tool Calling & Agent Orchestration',
+      'Embeddings',
+      'Semantic Search',
+      'Context & Memory Systems',
     ],
   },
 };
@@ -108,83 +129,103 @@ export function getResumeDocuments(): DataDocument[] {
   const docs: DataDocument[] = [];
 
   // Profile overview
-  docs.push(createDocument('resume', [
-    `${RESUME_DATA.name} is a software engineer.`,
-    `Contact: ${RESUME_DATA.contact.email}, ${RESUME_DATA.contact.phone}.`,
-    `LinkedIn: ${RESUME_DATA.contact.linkedin}. GitHub: ${RESUME_DATA.contact.github}.`,
-    `Education: ${RESUME_DATA.education.degree} at ${RESUME_DATA.education.school} (GPA: ${RESUME_DATA.education.gpa}).`,
-  ].join(' '), {
-    category: 'profile',
-    title: 'Profile Overview',
-    tags: ['contact', 'education', 'overview', 'email', 'phone', 'linkedin', 'github'],
-    sourceRef: 'Resume > Profile Overview',
-  }));
+  docs.push(
+    createDocument(
+      'resume',
+      [
+        `${RESUME_DATA.name} is a software engineer.`,
+        `Contact: ${RESUME_DATA.contact.email}, ${RESUME_DATA.contact.phone}.`,
+        `LinkedIn: ${RESUME_DATA.contact.linkedin}. GitHub: ${RESUME_DATA.contact.github}.`,
+        `Education: ${RESUME_DATA.education.degree} at ${RESUME_DATA.education.school} (GPA: ${RESUME_DATA.education.gpa}).`,
+      ].join(' '),
+      {
+        category: 'profile',
+        title: 'Profile Overview',
+        tags: ['contact', 'education', 'overview', 'email', 'phone', 'linkedin', 'github'],
+        sourceRef: 'Resume > Profile Overview',
+      },
+    ),
+  );
 
   // Education
-  docs.push(createDocument('resume', [
-    `Education: ${RESUME_DATA.education.degree} at ${RESUME_DATA.education.school}, ${RESUME_DATA.education.location}.`,
-    `GPA: ${RESUME_DATA.education.gpa}.`,
-    `Ashna studied Computer Science at UMass Amherst in the Commonwealth Honors College.`,
-  ].join(' '), {
-    category: 'education',
-    title: 'Education',
-    tags: ['education', 'university', 'school', 'degree', 'computer science', 'umass', 'gpa'],
-    sourceRef: 'Resume > Education',
-  }));
+  docs.push(
+    createDocument(
+      'resume',
+      [
+        `Education: ${RESUME_DATA.education.degree} at ${RESUME_DATA.education.school}, ${RESUME_DATA.education.location}.`,
+        `GPA: ${RESUME_DATA.education.gpa}.`,
+        `Ashna studied Computer Science at UMass Amherst in the Commonwealth Honors College.`,
+      ].join(' '),
+      {
+        category: 'education',
+        title: 'Education',
+        tags: ['education', 'university', 'school', 'degree', 'computer science', 'umass', 'gpa'],
+        sourceRef: 'Resume > Education',
+      },
+    ),
+  );
 
   // Each experience entry
   for (const exp of RESUME_DATA.experience) {
-    const text = [
-      `${exp.title} at ${exp.company} (${exp.date}).`,
-      ...exp.bullets,
-    ].join(' ');
+    const text = [`${exp.title} at ${exp.company} (${exp.date}).`, ...exp.bullets].join(' ');
 
     const chunks = chunkText(text);
     for (const chunk of chunks) {
-      docs.push(createDocument('resume', chunk, {
-        category: 'experience',
-        title: `${exp.title} - ${exp.company}`,
-        tags: ['experience', 'work', exp.company.toLowerCase(), ...extractKeywords(chunk)],
-        sourceRef: `Resume > Experience > ${exp.company} (${exp.date})`,
-        timestamp: exp.date,
-      }));
+      docs.push(
+        createDocument('resume', chunk, {
+          category: 'experience',
+          title: `${exp.title} - ${exp.company}`,
+          tags: ['experience', 'work', exp.company.toLowerCase(), ...extractKeywords(chunk)],
+          sourceRef: `Resume > Experience > ${exp.company} (${exp.date})`,
+          timestamp: exp.date,
+        }),
+      );
     }
   }
 
   // Projects
   for (const proj of RESUME_DATA.projects) {
-    const projText = [`Project: ${proj.title} (${proj.date}).`, proj.description, proj.url ? `URL: ${proj.url}` : ''].join(' ');
-    docs.push(createDocument('resume', projText, {
-      category: 'project',
-      title: proj.title,
-      tags: ['project', ...extractKeywords(projText)],
-      sourceRef: `Resume > Projects > ${proj.title}`,
-      url: proj.url,
-      timestamp: proj.date,
-    }));
+    const projText = [
+      `Project: ${proj.title} (${proj.date}).`,
+      proj.description,
+      proj.url ? `URL: ${proj.url}` : '',
+    ].join(' ');
+    docs.push(
+      createDocument('resume', projText, {
+        category: 'project',
+        title: proj.title,
+        tags: ['project', ...extractKeywords(projText)],
+        sourceRef: `Resume > Projects > ${proj.title}`,
+        url: proj.url,
+        timestamp: proj.date,
+      }),
+    );
   }
 
   // Awards
   for (const award of RESUME_DATA.awards) {
     const awardText = `Award: ${award.title} (${award.date}). ${award.description}`;
-    docs.push(createDocument('resume', awardText, {
-      category: 'award',
-      title: award.title,
-      tags: ['award', 'leadership', ...extractKeywords(awardText)],
-      sourceRef: `Resume > Awards > ${award.title}`,
-      timestamp: award.date,
-    }));
+    docs.push(
+      createDocument('resume', awardText, {
+        category: 'award',
+        title: award.title,
+        tags: ['award', 'leadership', ...extractKeywords(awardText)],
+        sourceRef: `Resume > Awards > ${award.title}`,
+        timestamp: award.date,
+      }),
+    );
   }
 
   // Skills
   const skillsText = `Technical skills: ${RESUME_DATA.skills.technical.join(', ')}. Coursework: ${RESUME_DATA.skills.coursework.join(', ')}.`;
-  docs.push(createDocument('resume', skillsText, {
-    category: 'skills',
-    title: 'Technical Skills',
-    tags: ['skills', 'technical', ...RESUME_DATA.skills.technical.map(s => s.toLowerCase())],
-    sourceRef: 'Resume > Skills',
-  }));
+  docs.push(
+    createDocument('resume', skillsText, {
+      category: 'skills',
+      title: 'Technical Skills',
+      tags: ['skills', 'technical', ...RESUME_DATA.skills.technical.map((s) => s.toLowerCase())],
+      sourceRef: 'Resume > Skills',
+    }),
+  );
 
   return docs;
 }
-

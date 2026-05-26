@@ -14,6 +14,7 @@ export interface DocumentMetadata {
   category?: string;
   title?: string;
   url?: string;
+  sourceRef?: string;
   [key: string]: unknown;
 }
 

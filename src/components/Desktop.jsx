@@ -1,11 +1,11 @@
-import { useRef, useState, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import Terminal from './Terminal'
-import StickyNote from './StickyNote'
-import ResumeViewer from './ResumeViewer'
-import BrowserWidget from './BrowserWidget'
-import { FOLDERS, STICKY_NOTES } from '../data/folders'
-import { BROWSER_PROJECTS } from '../data/siteConfig'
+import { useRef, useState, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import Terminal from './Terminal';
+import StickyNote from './StickyNote';
+import ResumeViewer from './ResumeViewer';
+import BrowserWidget from './BrowserWidget';
+import { FOLDERS, STICKY_NOTES } from '../data/folders';
+import { BROWSER_PROJECTS } from '../data/siteConfig';
 
 // Pre-compute layout positions for browser widgets
 const BROWSER_POSITIONS = [
@@ -14,11 +14,15 @@ const BROWSER_POSITIONS = [
   { left: 350, top: 180 },
   { left: 500, top: 280 },
   { left: 300, top: 100 },
-]
+];
 
 // Shared motion config for all desktop icons
-const ICON_HOVER = { scale: 1.12, y: -4, transition: { type: 'spring', stiffness: 400, damping: 15 } }
-const ICON_TAP = { scale: 0.9 }
+const ICON_HOVER = {
+  scale: 1.12,
+  y: -4,
+  transition: { type: 'spring', stiffness: 400, damping: 15 },
+};
+const ICON_TAP = { scale: 0.9 };
 
 function ClickHint({ show }) {
   return (
@@ -35,17 +39,25 @@ function ClickHint({ show }) {
         </motion.div>
       )}
     </AnimatePresence>
-  )
+  );
 }
 
 // Hook to distinguish drag from click on draggable elements
 function useDragClick(onClickAction) {
-  const didDrag = useRef(false)
+  const didDrag = useRef(false);
   return {
-    onDragStart: () => { didDrag.current = true },
-    onDragEnd: () => { setTimeout(() => { didDrag.current = false }, 0) },
-    onClick: (e) => { if (!didDrag.current) onClickAction(e) },
-  }
+    onDragStart: () => {
+      didDrag.current = true;
+    },
+    onDragEnd: () => {
+      setTimeout(() => {
+        didDrag.current = false;
+      }, 0);
+    },
+    onClick: (e) => {
+      if (!didDrag.current) onClickAction(e);
+    },
+  };
 }
 
 /**
@@ -53,10 +65,10 @@ function useDragClick(onClickAction) {
  * FolderIcon, PdfIcon, TerminalIcon, and ChatIcon.
  */
 function DesktopIcon({ position, index, clicked, onClickAction, className, children, label }) {
-  const ref = useRef(null)
+  const ref = useRef(null);
   const { onDragStart, onDragEnd, onClick } = useDragClick(() => {
-    onClickAction(ref.current?.getBoundingClientRect())
-  })
+    onClickAction(ref.current?.getBoundingClientRect());
+  });
 
   return (
     <motion.div
@@ -78,52 +90,60 @@ function DesktopIcon({ position, index, clicked, onClickAction, className, child
       <span className="folder-icon-label">{label}</span>
       <ClickHint show={!clicked} />
     </motion.div>
-  )
+  );
 }
 
 // Pre-compute initial z-indices at module scope (not per render)
-const INITIAL_Z = { terminal: 10, resume: 11 }
-BROWSER_PROJECTS.forEach((p, i) => { INITIAL_Z[p.id] = 12 + i })
+const INITIAL_Z = { terminal: 10, resume: 11 };
+BROWSER_PROJECTS.forEach((p, i) => {
+  INITIAL_Z[p.id] = 12 + i;
+});
 
 export default function Desktop({ onFolderOpen }) {
-  const [resumeOpen, setResumeOpen] = useState(false)
-  const [terminalOpen, setTerminalOpen] = useState(() => window.innerWidth >= 768)
-  const [clickedItems, setClickedItems] = useState({})
-  const [browserOpen, setBrowserOpen] = useState(
-    () => Object.fromEntries(BROWSER_PROJECTS.map((p) => [p.id, false]))
-  )
+  const [resumeOpen, setResumeOpen] = useState(false);
+  const [terminalOpen, setTerminalOpen] = useState(() => window.innerWidth >= 768);
+  const [clickedItems, setClickedItems] = useState({});
+  const [browserOpen, setBrowserOpen] = useState(() =>
+    Object.fromEntries(BROWSER_PROJECTS.map((p) => [p.id, false])),
+  );
 
-  const zCounter = useRef(10)
-  const [zIndices, setZIndices] = useState(INITIAL_Z)
+  const zCounter = useRef(10);
+  const [zIndices, setZIndices] = useState(INITIAL_Z);
 
   const bringToFront = useCallback((key) => {
-    zCounter.current += 1
-    setZIndices((prev) => ({ ...prev, [key]: zCounter.current }))
-  }, [])
+    zCounter.current += 1;
+    setZIndices((prev) => ({ ...prev, [key]: zCounter.current }));
+  }, []);
 
   const markClicked = useCallback((id) => {
-    setClickedItems((prev) => ({ ...prev, [id]: true }))
-  }, [])
+    setClickedItems((prev) => ({ ...prev, [id]: true }));
+  }, []);
 
-  const openBrowser = useCallback((id) => {
-    setBrowserOpen((prev) => ({ ...prev, [id]: true }))
-    bringToFront(id)
-    markClicked(id)
-  }, [bringToFront, markClicked])
+  const openBrowser = useCallback(
+    (id) => {
+      setBrowserOpen((prev) => ({ ...prev, [id]: true }));
+      bringToFront(id);
+      markClicked(id);
+    },
+    [bringToFront, markClicked],
+  );
 
   const closeBrowser = useCallback((id) => {
-    setBrowserOpen((prev) => ({ ...prev, [id]: false }))
-  }, [])
+    setBrowserOpen((prev) => ({ ...prev, [id]: false }));
+  }, []);
 
-  const handleFolderClick = useCallback((folder, rect) => {
-    const browserProject = BROWSER_PROJECTS.find((p) => p.id === folder.id)
-    if (browserProject) {
-      openBrowser(folder.id)
-    } else {
-      markClicked(folder.id)
-      onFolderOpen(folder, rect)
-    }
-  }, [openBrowser, markClicked, onFolderOpen])
+  const handleFolderClick = useCallback(
+    (folder, rect) => {
+      const browserProject = BROWSER_PROJECTS.find((p) => p.id === folder.id);
+      if (browserProject) {
+        openBrowser(folder.id);
+      } else {
+        markClicked(folder.id);
+        onFolderOpen(folder, rect);
+      }
+    },
+    [openBrowser, markClicked, onFolderOpen],
+  );
 
   return (
     <div className="desktop-area">
@@ -151,12 +171,21 @@ export default function Desktop({ onFolderOpen }) {
         index={FOLDERS.length}
         clicked={!!clickedItems.resume}
         label="Resume.pdf"
-        onClickAction={() => { setResumeOpen(true); bringToFront('resume'); markClicked('resume') }}
+        onClickAction={() => {
+          setResumeOpen(true);
+          bringToFront('resume');
+          markClicked('resume');
+        }}
       >
         <div className="pdf-icon-graphic">
           <div className="pdf-icon-page">
             <div className="pdf-icon-fold" />
-            <div className="pdf-icon-lines"><div /><div /><div /><div /></div>
+            <div className="pdf-icon-lines">
+              <div />
+              <div />
+              <div />
+              <div />
+            </div>
             <div className="pdf-icon-badge">PDF</div>
           </div>
         </div>
@@ -168,7 +197,11 @@ export default function Desktop({ onFolderOpen }) {
         index={FOLDERS.length + 1}
         clicked={!!clickedItems.terminal}
         label="Terminal"
-        onClickAction={() => { setTerminalOpen(true); bringToFront('terminal'); markClicked('terminal') }}
+        onClickAction={() => {
+          setTerminalOpen(true);
+          bringToFront('terminal');
+          markClicked('terminal');
+        }}
       >
         <div className="terminal-icon-graphic">
           <div className="terminal-icon-screen">
@@ -193,7 +226,11 @@ export default function Desktop({ onFolderOpen }) {
           onClose={() => closeBrowser(project.id)}
           url={project.url}
           title={project.name}
-          style={{ position: 'absolute', left: (BROWSER_POSITIONS[i] || BROWSER_POSITIONS[0]).left, top: (BROWSER_POSITIONS[i] || BROWSER_POSITIONS[0]).top }}
+          style={{
+            position: 'absolute',
+            left: (BROWSER_POSITIONS[i] || BROWSER_POSITIONS[0]).left,
+            top: (BROWSER_POSITIONS[i] || BROWSER_POSITIONS[0]).top,
+          }}
           zIndex={zIndices[project.id]}
           onFocus={() => bringToFront(project.id)}
         />
@@ -218,5 +255,5 @@ export default function Desktop({ onFolderOpen }) {
         />
       ))}
     </div>
-  )
+  );
 }

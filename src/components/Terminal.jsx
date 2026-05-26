@@ -1,164 +1,181 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
-import { motion, AnimatePresence, useDragControls } from 'framer-motion'
-import { PROFILE } from '../data/siteConfig'
-
-const API_URL = import.meta.env.VITE_CHAT_API_URL || 'http://localhost:3001'
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence, useDragControls } from 'framer-motion';
+import { PROFILE } from '../data/siteConfig';
+import { CHAT_API_URL } from '../config';
 
 const WELCOME_LINES = [
   { type: 'system', text: `${PROFILE.name.split(' ')[0].toLowerCase()}@portfolio ~ $` },
   { type: 'response', text: `Hey! I'm an AI version of ${PROFILE.name}.` },
-  { type: 'response', text: 'I can talk about my work, projects, code, journal, newsletter, and more.' },
+  {
+    type: 'response',
+    text: 'I can talk about my work, projects, code, journal, newsletter, and more.',
+  },
   { type: 'system', text: '' },
   { type: 'source', text: 'try: "what AI tool did you review that helps with images?"' },
   { type: 'source', text: '     "how many journal entries have I written this month?"' },
   { type: 'source', text: '     "what is twix and why did you build it?"' },
   { type: 'source', text: '     "tell me about this website"' },
   { type: 'system', text: '' },
-]
+];
 
 export default function Terminal({ isOpen, style, zIndex, onFocus, onClose }) {
-  const dragControls = useDragControls()
-  const [lines, setLines] = useState(WELCOME_LINES)
-  const [input, setInput] = useState('')
-  const [isStreaming, setIsStreaming] = useState(false)
-  const [hasTokens, setHasTokens] = useState(false)
-  const [sessionId, setSessionId] = useState(null)
-  const bodyRef = useRef(null)
-  const inputRef = useRef(null)
-  const pendingRef = useRef(null)
-  const rafRef = useRef(null)
+  const dragControls = useDragControls();
+  const [lines, setLines] = useState(WELCOME_LINES);
+  const [input, setInput] = useState('');
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [hasTokens, setHasTokens] = useState(false);
+  const [sessionId, setSessionId] = useState(null);
+  const bodyRef = useRef(null);
+  const inputRef = useRef(null);
+  const pendingRef = useRef(null);
+  const rafRef = useRef(null);
 
   const scrollToBottom = () => {
     if (bodyRef.current) {
-      bodyRef.current.scrollTop = bodyRef.current.scrollHeight
+      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
     }
-  }
+  };
 
   useEffect(() => {
-    scrollToBottom()
-  }, [lines, isStreaming])
+    scrollToBottom();
+  }, [lines, isStreaming]);
 
   useEffect(() => {
-    if (isOpen) setTimeout(() => inputRef.current?.focus(), 300)
-  }, [isOpen])
+    if (isOpen) setTimeout(() => inputRef.current?.focus(), 300);
+  }, [isOpen]);
 
   const sendMessage = useCallback(async () => {
-    const text = input.trim()
-    if (!text || isStreaming) return
+    const text = input.trim();
+    if (!text || isStreaming) return;
 
     // Add user input line
-    setLines(prev => [...prev, { type: 'prompt', text }])
-    setInput('')
-    setIsStreaming(true)
-    setHasTokens(false)
+    setLines((prev) => [...prev, { type: 'prompt', text }]);
+    setInput('');
+    setIsStreaming(true);
+    setHasTokens(false);
 
     // Add empty response line that we'll stream into
-    const responseId = Date.now()
-    setLines(prev => [...prev, { type: 'response', text: '', id: responseId }])
+    const responseId = Date.now();
+    setLines((prev) => [...prev, { type: 'response', text: '', id: responseId }]);
 
     try {
-      const fetchChat = () => fetch(`${API_URL}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          ...(sessionId && { sessionId }),
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        }),
-      })
+      const fetchChat = () =>
+        fetch(`${CHAT_API_URL}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            ...(sessionId && { sessionId }),
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          }),
+        });
 
-      // Retry once on network failure (handles Railway cold starts)
-      let response
+      // Retry once on network failure (handles cold starts)
+      let response;
       try {
-        response = await fetchChat()
+        response = await fetchChat();
       } catch {
-        await new Promise(r => setTimeout(r, 2000))
-        response = await fetchChat()
+        await new Promise((r) => setTimeout(r, 2000));
+        response = await fetchChat();
       }
 
-      if (!response.ok) throw new Error(`Server error: ${response.status}`)
+      if (!response.ok) throw new Error(`Server error: ${response.status}`);
 
-      const reader = response.body?.getReader()
-      if (!reader) throw new Error('No response body')
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error('No response body');
 
-      const decoder = new TextDecoder()
-      let content = ''
-      let sources = []
-      let buffer = ''
+      const decoder = new TextDecoder();
+      let content = '';
+      let sources = [];
+      let buffer = '';
 
       while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
+        const { done, value } = await reader.read();
+        if (done) break;
 
-        buffer += decoder.decode(value, { stream: true })
-        const eventLines = buffer.split('\n')
-        buffer = eventLines.pop() || ''
+        buffer += decoder.decode(value, { stream: true });
+        const eventLines = buffer.split('\n');
+        buffer = eventLines.pop() || '';
 
         for (const line of eventLines) {
-          if (!line.startsWith('data: ')) continue
+          if (!line.startsWith('data: ')) continue;
           try {
-            const event = JSON.parse(line.slice(6))
+            const event = JSON.parse(line.slice(6));
             switch (event.type) {
               case 'session':
-                setSessionId(event.data)
-                break
+                setSessionId(event.data);
+                break;
               case 'token':
-                content += event.data
-                setHasTokens(true)
+                content += event.data;
+                setHasTokens(true);
                 // Batch updates via rAF
-                pendingRef.current = content
+                pendingRef.current = content;
                 if (!rafRef.current) {
                   rafRef.current = requestAnimationFrame(() => {
-                    rafRef.current = null
-                    const c = pendingRef.current
+                    rafRef.current = null;
+                    const c = pendingRef.current;
                     if (c !== null) {
-                      setLines(prev => prev.map(l => l.id === responseId ? { ...l, text: c } : l))
+                      setLines((prev) =>
+                        prev.map((l) => (l.id === responseId ? { ...l, text: c } : l)),
+                      );
                     }
-                  })
+                  });
                 }
-                break
+                break;
               case 'sources':
-                sources = event.data
-                break
+                sources = event.data;
+                break;
               case 'done':
                 // Final flush
-                if (rafRef.current) cancelAnimationFrame(rafRef.current)
-                rafRef.current = null
-                setLines(prev => {
-                  const updated = prev.map(l => l.id === responseId ? { ...l, text: content } : l)
+                if (rafRef.current) cancelAnimationFrame(rafRef.current);
+                rafRef.current = null;
+                setLines((prev) => {
+                  const updated = prev.map((l) =>
+                    l.id === responseId ? { ...l, text: content } : l,
+                  );
                   if (sources.length > 0) {
-                    updated.push({ type: 'source', text: `[sources: ${sources.join(', ')}]` })
+                    updated.push({ type: 'source', text: `[sources: ${sources.join(', ')}]` });
                   }
-                  return updated
-                })
-                pendingRef.current = null
-                break
+                  return updated;
+                });
+                pendingRef.current = null;
+                break;
               case 'error':
-                setLines(prev => prev.map(l =>
-                  l.id === responseId ? { ...l, text: 'Error: something went wrong. Try again.' } : l
-                ))
-                break
+                setLines((prev) =>
+                  prev.map((l) =>
+                    l.id === responseId
+                      ? { ...l, text: 'Error: something went wrong. Try again.' }
+                      : l,
+                  ),
+                );
+                break;
             }
-          } catch { /* skip malformed events */ }
+          } catch {
+            /* skip malformed events */
+          }
         }
       }
-    } catch (err) {
-      setLines(prev => prev.map(l =>
-        l.id === responseId ? { ...l, text: "Couldn't connect to the server. Is it running?" } : l
-      ))
+    } catch {
+      setLines((prev) =>
+        prev.map((l) =>
+          l.id === responseId
+            ? { ...l, text: "Couldn't connect to the server. Is it running?" }
+            : l,
+        ),
+      );
     } finally {
-      setIsStreaming(false)
-      setLines(prev => [...prev, { type: 'system', text: '' }])
-      setTimeout(() => inputRef.current?.focus(), 50)
+      setIsStreaming(false);
+      setLines((prev) => [...prev, { type: 'system', text: '' }]);
+      setTimeout(() => inputRef.current?.focus(), 50);
     }
-  }, [input, isStreaming, sessionId])
+  }, [input, isStreaming, sessionId]);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
-      e.preventDefault()
-      sendMessage()
+      e.preventDefault();
+      sendMessage();
     }
-  }
+  };
 
   const renderLine = (line, i, activeResponseLine) => {
     switch (line.type) {
@@ -168,33 +185,35 @@ export default function Terminal({ isOpen, style, zIndex, onFocus, onClose }) {
             <span className="terminal-prompt">~ $ </span>
             <span className="terminal-command">{line.text}</span>
           </div>
-        )
+        );
       case 'response': {
-        if (isStreaming && line.id && !line.text) return null
-        const isActive = line === activeResponseLine
+        if (isStreaming && line.id && !line.text) return null;
+        const isActive = line === activeResponseLine;
         return (
           <div key={line.id || i} className="terminal-line">
             <span className="terminal-response">{line.text}</span>
             {isActive && <span className="terminal-cursor" />}
           </div>
-        )
+        );
       }
       case 'source':
         return (
           <div key={i} className="terminal-line">
             <span className="terminal-source">{line.text}</span>
           </div>
-        )
+        );
       case 'system':
         return line.text ? (
           <div key={i} className="terminal-line">
             <span className="terminal-system">{line.text}</span>
           </div>
-        ) : <div key={i} className="terminal-line-spacer" />
+        ) : (
+          <div key={i} className="terminal-line-spacer" />
+        );
       default:
-        return null
+        return null;
     }
-  }
+  };
 
   return (
     <AnimatePresence>
@@ -220,13 +239,15 @@ export default function Terminal({ isOpen, style, zIndex, onFocus, onClose }) {
             <div className="window-dots">
               <div className="window-dot window-dot--close" onClick={onClose} />
             </div>
-            <span className="terminal-header-title">ask-{PROFILE.name.split(' ')[0].toLowerCase()}</span>
+            <span className="terminal-header-title">
+              ask-{PROFILE.name.split(' ')[0].toLowerCase()}
+            </span>
             <div style={{ width: 24 }} />
           </div>
           <div className="terminal-body" ref={bodyRef} onClick={() => inputRef.current?.focus()}>
             {(() => {
-              const activeResponseLine = isStreaming ? lines.findLast(l => l.id) : null
-              return lines.map((line, i) => renderLine(line, i, activeResponseLine))
+              const activeResponseLine = isStreaming ? lines.findLast((l) => l.id) : null;
+              return lines.map((line, i) => renderLine(line, i, activeResponseLine));
             })()}
 
             {/* Active input line */}
@@ -257,5 +278,5 @@ export default function Terminal({ isOpen, style, zIndex, onFocus, onClose }) {
         </motion.div>
       )}
     </AnimatePresence>
-  )
+  );
 }

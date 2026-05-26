@@ -1,20 +1,20 @@
-import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
-import { PROFILE } from '../data/siteConfig'
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { PROFILE } from '../data/siteConfig';
 
 const formatTime = (d) =>
-  d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+  d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 
 const formatDate = (d) =>
-  d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 export default function TopBar() {
-  const [time, setTime] = useState(new Date())
+  const [time, setTime] = useState(new Date());
 
   useEffect(() => {
-    const interval = setInterval(() => setTime(new Date()), 1000)
-    return () => clearInterval(interval)
-  }, [])
+    const interval = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <motion.div
@@ -32,5 +32,5 @@ export default function TopBar() {
         <span className="topbar-clock">{formatTime(time)}</span>
       </div>
     </motion.div>
-  )
+  );
 }

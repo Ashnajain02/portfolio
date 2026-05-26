@@ -10,11 +10,13 @@ async function start() {
   const app = express();
 
   // Middleware
-  app.use(cors({
-    origin: env.FRONTEND_URL,
-    credentials: true,
-    exposedHeaders: ['X-Session-Id'],
-  }));
+  app.use(
+    cors({
+      origin: env.FRONTEND_URL,
+      credentials: true,
+      exposedHeaders: ['X-Session-Id'],
+    }),
+  );
   app.use(express.json({ limit: '1mb' }));
 
   // Initialize systems

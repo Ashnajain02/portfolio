@@ -1,8 +1,8 @@
-import { motion, AnimatePresence, useDragControls } from 'framer-motion'
-import { PROFILE, RESUME } from '../data/siteConfig'
+import { motion, AnimatePresence, useDragControls } from 'framer-motion';
+import { PROFILE, RESUME } from '../data/siteConfig';
 
 export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }) {
-  const dragControls = useDragControls()
+  const dragControls = useDragControls();
 
   return (
     <AnimatePresence>
@@ -26,10 +26,7 @@ export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }
             style={{ cursor: 'grab', touchAction: 'none' }}
           >
             <div className="window-dots">
-              <div
-                className="window-dot window-dot--close"
-                onClick={onClose}
-              />
+              <div className="window-dot window-dot--close" onClick={onClose} />
             </div>
             <span className="window-title">Resume.pdf</span>
             <a
@@ -38,7 +35,16 @@ export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }
               className="resume-download-btn"
               onClick={(e) => e.stopPropagation()}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
@@ -78,11 +84,15 @@ export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }
                 {RESUME.experience.map((exp, i) => (
                   <div className="resume-pdf-entry" key={i}>
                     <div className="resume-pdf-row">
-                      <div><strong>{exp.title}</strong> - <em>{exp.company}</em></div>
+                      <div>
+                        <strong>{exp.title}</strong> - <em>{exp.company}</em>
+                      </div>
                       <div className="resume-pdf-date">{exp.date}</div>
                     </div>
                     <ul>
-                      {exp.bullets.map((b, j) => <li key={j}>{b}</li>)}
+                      {exp.bullets.map((b, j) => (
+                        <li key={j}>{b}</li>
+                      ))}
                     </ul>
                   </div>
                 ))}
@@ -95,12 +105,22 @@ export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }
                     <div className="resume-pdf-row">
                       <div>
                         <strong>{proj.title}</strong>
-                        {proj.url && <> - <a href={proj.url} target="_blank" rel="noopener noreferrer">{proj.url}</a></>}
+                        {proj.url && (
+                          <>
+                            {' '}
+                            -{' '}
+                            <a href={proj.url} target="_blank" rel="noopener noreferrer">
+                              {proj.url}
+                            </a>
+                          </>
+                        )}
                       </div>
                       <div className="resume-pdf-date">{proj.date}</div>
                     </div>
                     <ul>
-                      {proj.bullets.map((b, j) => <li key={j}>{b}</li>)}
+                      {proj.bullets.map((b, j) => (
+                        <li key={j}>{b}</li>
+                      ))}
                     </ul>
                   </div>
                 ))}
@@ -111,7 +131,9 @@ export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }
                 {RESUME.awards.map((award, i) => (
                   <div className="resume-pdf-entry" key={i}>
                     <div className="resume-pdf-row">
-                      <div><strong>{award.title}</strong> {award.subtitle && `- ${award.subtitle}`}</div>
+                      <div>
+                        <strong>{award.title}</strong> {award.subtitle && `- ${award.subtitle}`}
+                      </div>
                       <div className="resume-pdf-date">{award.date}</div>
                     </div>
                   </div>
@@ -129,5 +151,5 @@ export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }
         </motion.div>
       )}
     </AnimatePresence>
-  )
+  );
 }

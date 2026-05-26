@@ -1,11 +1,11 @@
-import { useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect } from 'react';
+import { motion } from 'framer-motion';
 
 export default function Notification({ title, message, onDismiss }) {
   useEffect(() => {
-    const timer = setTimeout(onDismiss, 5000)
-    return () => clearTimeout(timer)
-  }, [onDismiss])
+    const timer = setTimeout(onDismiss, 5000);
+    return () => clearTimeout(timer);
+  }, [onDismiss]);
 
   return (
     <motion.div
@@ -26,5 +26,5 @@ export default function Notification({ title, message, onDismiss }) {
       </div>
       <div className="notification-close">×</div>
     </motion.div>
-  )
+  );
 }

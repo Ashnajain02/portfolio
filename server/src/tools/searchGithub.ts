@@ -6,7 +6,7 @@ import type { ToolDefinition } from '../types/index.js';
 const searchGithub: ToolDefinition = {
   name: 'searchGithub',
   description: [
-    'Search Ashna\'s GitHub profile, repositories, and recent activity.',
+    "Search Ashna's GitHub profile, repositories, and recent activity.",
     'Use this for questions about her coding projects, open source work,',
     'programming languages, recent commits, GitHub stats, or repos.',
     'Can fetch profile overview, list repos, recent commits, or README for a specific repo.',
@@ -17,11 +17,13 @@ const searchGithub: ToolDefinition = {
       action: {
         type: 'string',
         enum: ['overview', 'repos', 'commits', 'readme', 'recent_activity'],
-        description: '"overview" = profile + repos. "repos" = repo list. "commits" = commits for a specific repo (requires repo param). "readme" = README for a repo. "recent_activity" = recent commits across ALL active repos (no repo param needed).',
+        description:
+          '"overview" = profile + repos. "repos" = repo list. "commits" = commits for a specific repo (requires repo param). "readme" = README for a repo. "recent_activity" = recent commits across ALL active repos (no repo param needed).',
       },
       repo: {
         type: 'string',
-        description: 'Repository name (required when action is "commits" or "readme"). e.g., "echo", "twix", "portfolio".',
+        description:
+          'Repository name (required when action is "commits" or "readme"). e.g., "echo", "twix", "portfolio".',
       },
     },
     required: ['action'],
@@ -46,7 +48,7 @@ const searchGithub: ToolDefinition = {
           const repos = await fetchRepos();
           return {
             success: true,
-            data: repos.map(r => ({
+            data: repos.map((r) => ({
               name: r.name,
               language: r.language,
               description: r.description,
@@ -65,17 +67,18 @@ const searchGithub: ToolDefinition = {
               success: false,
               data: null,
               source: 'github',
-              error: 'Repo name required for fetching commits. Try action "repos" first to see available repos.',
+              error:
+                'Repo name required for fetching commits. Try action "repos" first to see available repos.',
             };
           }
           const commits = await fetchRecentCommits(repo);
-          const dates = commits.map(c => c.commit.author.date.slice(0, 10));
+          const dates = commits.map((c) => c.commit.author.date.slice(0, 10));
           const dateRange = dates.length > 0 ? `${dates[dates.length - 1]} to ${dates[0]}` : 'none';
           return {
             success: true,
             data: {
               note: `Last ${commits.length} commits for ${repo} (${dateRange}). This is recent activity only, not all-time.`,
-              commits: commits.map(c => ({
+              commits: commits.map((c) => ({
                 message: c.commit.message,
                 date: c.commit.author.date.slice(0, 10),
               })),
@@ -102,7 +105,8 @@ const searchGithub: ToolDefinition = {
             };
           }
           // Truncate very long READMEs to avoid token bloat
-          const truncated = readme.length > 3000 ? readme.slice(0, 3000) + '\n\n[truncated]' : readme;
+          const truncated =
+            readme.length > 3000 ? readme.slice(0, 3000) + '\n\n[truncated]' : readme;
           return {
             success: true,
             data: { repo, readme: truncated },
@@ -117,16 +121,19 @@ const searchGithub: ToolDefinition = {
             topRepos.map(async (r) => {
               try {
                 const commits = await fetchRecentCommits(r.name, 5);
-                return commits.map(c => ({
+                return commits.map((c) => ({
                   repo: r.name,
                   message: c.commit.message,
                   date: c.commit.author.date.slice(0, 10),
                 }));
-              } catch { return []; }
-            })
+              } catch {
+                return [];
+              }
+            }),
           );
           const merged = allCommits.flat().sort((a, b) => b.date.localeCompare(a.date));
-          const dateRange = merged.length > 0 ? `${merged[merged.length - 1].date} to ${merged[0].date}` : 'none';
+          const dateRange =
+            merged.length > 0 ? `${merged[merged.length - 1].date} to ${merged[0].date}` : 'none';
           return {
             success: true,
             data: {

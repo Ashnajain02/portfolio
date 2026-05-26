@@ -1,12 +1,17 @@
 import { toolRegistry } from './registry.js';
-import { fetchJournalStats, fetchJournalEntries, formatJournalStats, formatJournalEntry } from '../data/journal.js';
+import {
+  fetchJournalStats,
+  fetchJournalEntries,
+  formatJournalStats,
+  formatJournalEntry,
+} from '../data/journal.js';
 import type { ToolDefinition } from '../types/index.js';
 import { getErrorMessage } from '../utils/errors.js';
 
 const searchJournalStats: ToolDefinition = {
   name: 'searchJournal',
   description: [
-    'Fetch all of Ashna\'s aggregated journaling statistics.',
+    "Fetch all of Ashna's aggregated journaling statistics.",
     'Returns everything: entry counts, streaks, mood distribution, favorite time/day,',
     'music stats, weather patterns, location, writing habits, last/first entry dates.',
     'For specific entries on a date (mood/weather/song), use getJournalEntry instead.',
@@ -40,7 +45,7 @@ const getJournalEntry: ToolDefinition = {
     'Returns mood, weather (temperature, description, location),',
     'song (name, artist, album), and reflection prompt for entries on that date.',
     'Does NOT return actual journal text content.',
-    'Use this when asked about a specific day\'s journal — mood, weather, song, time, location.',
+    "Use this when asked about a specific day's journal — mood, weather, song, time, location.",
     'To find the most recent entry date, first call searchJournal with category "activity" to get lastEntryDate,',
     'then call this tool with that date.',
   ].join(' '),
@@ -74,7 +79,10 @@ const getJournalEntry: ToolDefinition = {
       if (result.count === 0) {
         return {
           success: true,
-          data: { message: `No journal entries found for ${year}${month ? `-${month}` : ''}${day ? `-${day}` : ''}.`, entries: [] },
+          data: {
+            message: `No journal entries found for ${year}${month ? `-${month}` : ''}${day ? `-${day}` : ''}.`,
+            entries: [],
+          },
           source: 'journal',
         };
       }
@@ -87,11 +95,19 @@ const getJournalEntry: ToolDefinition = {
           count: result.count,
           entries: result.entries.map((e, i) => ({
             date: e.date,
-            time: new Date(e.timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
+            time: new Date(e.timestamp).toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true,
+            }),
             mood: e.mood,
-            weather: e.weather ? `${e.weather.description}, ${e.weather.temperature}°C in ${e.weather.location}` : null,
+            weather: e.weather
+              ? `${e.weather.description}, ${e.weather.temperature}°C in ${e.weather.location}`
+              : null,
             song: e.track ? `"${e.track.name}" by ${e.track.artist}` : null,
-            reflection: e.reflection ? { question: e.reflection.question, answered: e.reflection.hasAnswer } : null,
+            reflection: e.reflection
+              ? { question: e.reflection.question, answered: e.reflection.hasAnswer }
+              : null,
             summary: formatted[i],
           })),
         },

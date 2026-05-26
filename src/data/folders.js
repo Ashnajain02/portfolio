@@ -1,4 +1,4 @@
-import { BROWSER_PROJECTS, PHOTOS, PHOTOS_FOLDER, STICKY_NOTES } from './siteConfig'
+import { BROWSER_PROJECTS, PHOTOS, PHOTOS_FOLDER, STICKY_NOTES } from './siteConfig';
 
 export const FOLDERS = [
   ...BROWSER_PROJECTS.map((p) => ({
@@ -20,6 +20,6 @@ export const FOLDERS = [
       photos: PHOTOS,
     },
   },
-]
+];
 
-export { STICKY_NOTES }
+export { STICKY_NOTES };

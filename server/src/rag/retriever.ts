@@ -8,13 +8,68 @@ interface RetrievalOptions {
 }
 
 const STOP_WORDS = new Set([
-  'the', 'is', 'at', 'which', 'on', 'a', 'an', 'and', 'or', 'but',
-  'in', 'with', 'to', 'for', 'of', 'not', 'no', 'can', 'had', 'has',
-  'have', 'was', 'were', 'been', 'be', 'are', 'do', 'does', 'did',
-  'will', 'would', 'could', 'should', 'may', 'might', 'shall',
-  'its', 'his', 'her', 'my', 'your', 'our', 'their', 'this', 'that',
-  'what', 'who', 'how', 'when', 'where', 'why', 'about', 'from',
-  'you', 'me', 'she', 'he', 'they', 'we', 'it', 'tell', 'more',
+  'the',
+  'is',
+  'at',
+  'which',
+  'on',
+  'a',
+  'an',
+  'and',
+  'or',
+  'but',
+  'in',
+  'with',
+  'to',
+  'for',
+  'of',
+  'not',
+  'no',
+  'can',
+  'had',
+  'has',
+  'have',
+  'was',
+  'were',
+  'been',
+  'be',
+  'are',
+  'do',
+  'does',
+  'did',
+  'will',
+  'would',
+  'could',
+  'should',
+  'may',
+  'might',
+  'shall',
+  'its',
+  'his',
+  'her',
+  'my',
+  'your',
+  'our',
+  'their',
+  'this',
+  'that',
+  'what',
+  'who',
+  'how',
+  'when',
+  'where',
+  'why',
+  'about',
+  'from',
+  'you',
+  'me',
+  'she',
+  'he',
+  'they',
+  'we',
+  'it',
+  'tell',
+  'more',
 ]);
 
 const TEMPORAL_NEWEST = /\b(most recent|latest|newest|last|current)\b/i;
@@ -24,22 +79,28 @@ const TEMPORAL_OLDEST = /\b(first|oldest|earliest|original)\b/i;
 const SOURCE_HINTS: Array<{ pattern: RegExp; source: DataSource; category?: string }> = [
   { pattern: /\b(newsletter|article|undercover|wrote|publish)/i, source: 'newsletter' },
   { pattern: /\b(resume|experience|work|job|company|tjx|elastiq|intern)/i, source: 'resume' },
-  { pattern: /\b(vegan|jain|dog|chocolate|music|propinquity|hackathon|shift up|twix|echo)/i, source: 'general' },
+  {
+    pattern: /\b(vegan|jain|dog|chocolate|music|propinquity|hackathon|shift up|twix|echo)/i,
+    source: 'general',
+  },
 ];
 
 /**
  * Extracts meaningful keywords from a query (removes stop words).
  */
 function extractQueryTerms(query: string): string[] {
-  return query.toLowerCase()
+  return query
+    .toLowerCase()
     .split(/\s+/)
-    .filter(t => t.length > 2 && !STOP_WORDS.has(t));
+    .filter((t) => t.length > 2 && !STOP_WORDS.has(t));
 }
 
 /**
  * Detects temporal intent in the query.
  */
-function detectTemporalIntent(query: string): { order: 'newest' | 'oldest'; source?: DataSource; category?: string } | null {
+function detectTemporalIntent(
+  query: string,
+): { order: 'newest' | 'oldest'; source?: DataSource; category?: string } | null {
   const isNewest = TEMPORAL_NEWEST.test(query);
   const isOldest = TEMPORAL_OLDEST.test(query);
   if (!isNewest && !isOldest) return null;
@@ -173,8 +234,8 @@ export async function retrieve(
   // Run all search signals in parallel
   const [semanticResults, keywordResults, temporalResults] = await Promise.all([
     // 1. Semantic search (low threshold — RRF will rank appropriately)
-    embedText(query).then(embedding =>
-      searchSimilar(embedding, { limit: limit * 3, threshold: semanticThreshold, sources })
+    embedText(query).then((embedding) =>
+      searchSimilar(embedding, { limit: limit * 3, threshold: semanticThreshold, sources }),
     ),
 
     // 2. Keyword search (only if we have meaningful terms)

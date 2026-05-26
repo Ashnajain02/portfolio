@@ -3,8 +3,11 @@ import { getNewsletterDocuments } from '../data/newsletter.js';
 import { getKnowledgeDocuments } from '../data/knowledge.js';
 import { embedBatch } from '../rag/embeddings.js';
 import {
-  initVectorStore, upsertDocument, clearSource,
-  getDocumentCounts, closePool,
+  initVectorStore,
+  upsertDocument,
+  clearSource,
+  getDocumentCounts,
+  closePool,
 } from '../rag/vectorStore.js';
 import type { DataDocument, DataSource } from '../types/index.js';
 
@@ -27,7 +30,7 @@ async function seedSource(
   console.log(`[seed] Cleared ${cleared} existing ${name} documents`);
 
   console.log(`[seed] Generating embeddings...`);
-  const texts = docs.map(d => d.content);
+  const texts = docs.map((d) => d.content);
   const embeddings = await embedBatch(texts);
 
   console.log(`[seed] Upserting ${docs.length} documents...`);

@@ -12,13 +12,13 @@ export const PROFILE = {
   linkedin: 'https://www.linkedin.com/in/ashna-jain/',
   // This file should be placed in /public/resume.pdf for the download button
   resumeDownloadFile: '/resume.pdf',
-}
+};
 
 export const DOCK_LINKS = {
   github: PROFILE.github,
   linkedin: PROFILE.linkedin,
   email: `mailto:${PROFILE.email}`,
-}
+};
 
 // ============================================================
 // BROWSER WIDGETS — Sites that open in a fake browser on the desktop
@@ -46,7 +46,7 @@ export const BROWSER_PROJECTS = [
     color: 'warm',
     position: { x: 40, y: 270 },
   },
-]
+];
 
 // ============================================================
 // PHOTO GALLERY — Add/remove photos from /public/photos/
@@ -57,14 +57,14 @@ export const PHOTOS = [
   { src: '/photos/3.jpg', label: 'The crew' },
   { src: '/photos/4.jpg', label: 'On stage' },
   { src: '/photos/5.jpg', label: 'Presenting' },
-]
+];
 
 export const PHOTOS_FOLDER = {
   id: 'photos',
   name: 'Photos',
   color: 'rose',
   position: { x: 140, y: 160 },
-}
+};
 
 // ============================================================
 // STICKY NOTES — Fun facts on the desktop
@@ -94,7 +94,7 @@ export const STICKY_NOTES = [
     style: { right: 210, top: 50, rotate: 1 },
     delay: 3.6,
   },
-]
+];
 
 // ============================================================
 // RESUME — All resume content in one place
@@ -167,5 +167,6 @@ export const RESUME = {
       date: 'Oct 2025',
     },
   ],
-  skills: 'Python, Java, JavaScript, SQL, TypeScript, Node.js, Express, React, PostgreSQL, MongoDB, Supabase, GCP, Azure, pgvector, Neon, LLM Application Development, RAG, Tool Calling & Agent Orchestration, Embeddings, Semantic Search, Context & Memory Systems',
-}
+  skills:
+    'Python, Java, JavaScript, SQL, TypeScript, Node.js, Express, React, PostgreSQL, MongoDB, Supabase, GCP, Azure, pgvector, Neon, LLM Application Development, RAG, Tool Calling & Agent Orchestration, Embeddings, Semantic Search, Context & Memory Systems',
+};

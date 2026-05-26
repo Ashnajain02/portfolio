@@ -115,7 +115,7 @@ export async function fetchJournalStats(): Promise<JournalStats> {
     throw new Error(`Journal API returned ${response.status}: ${response.statusText}`);
   }
 
-  const data = await response.json() as JournalStats;
+  const data = (await response.json()) as JournalStats;
   cachedStats = { data, fetchedAt: Date.now() };
   return data;
 }
@@ -156,7 +156,7 @@ export async function fetchJournalEntries(params: {
     throw new Error(`Journal info API returned ${response.status}: ${response.statusText}`);
   }
 
-  return await response.json() as JournalInfoResponse;
+  return (await response.json()) as JournalInfoResponse;
 }
 
 /**
@@ -166,21 +166,29 @@ export function formatJournalEntry(entry: JournalEntry): string {
   const date = new Date(entry.timestamp);
   const lines: string[] = [];
 
-  lines.push(`Journal entry on ${date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}.`);
+  lines.push(
+    `Journal entry on ${date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} at ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}.`,
+  );
   lines.push(`Mood: ${entry.mood}.`);
 
   if (entry.weather) {
-    lines.push(`Weather: ${entry.weather.description}, ${entry.weather.temperature}°C in ${entry.weather.location}.`);
+    lines.push(
+      `Weather: ${entry.weather.description}, ${entry.weather.temperature}°C in ${entry.weather.location}.`,
+    );
   }
 
   if (entry.track) {
-    lines.push(`Song: "${entry.track.name}" by ${entry.track.artist} (album: ${entry.track.album}).`);
+    lines.push(
+      `Song: "${entry.track.name}" by ${entry.track.artist} (album: ${entry.track.album}).`,
+    );
   } else {
     lines.push(`No song linked to this entry.`);
   }
 
   if (entry.reflection) {
-    lines.push(`Reflection prompt: "${entry.reflection.question}" — ${entry.reflection.hasAnswer ? 'answered' : 'not answered'}.`);
+    lines.push(
+      `Reflection prompt: "${entry.reflection.question}" — ${entry.reflection.hasAnswer ? 'answered' : 'not answered'}.`,
+    );
   }
 
   return lines.join(' ');

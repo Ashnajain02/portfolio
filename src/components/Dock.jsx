@@ -1,6 +1,6 @@
-import { useState, useRef } from 'react'
-import { motion, useMotionValue, useTransform, useSpring, AnimatePresence } from 'framer-motion'
-import { DOCK_LINKS } from '../data/siteConfig'
+import { useState, useRef } from 'react';
+import { motion, useMotionValue, useTransform, useSpring, AnimatePresence } from 'framer-motion';
+import { DOCK_LINKS } from '../data/siteConfig';
 
 const DOCK_ITEMS = [
   {
@@ -36,23 +36,23 @@ const DOCK_ITEMS = [
     colorClass: 'dock-icon--email',
     href: DOCK_LINKS.email,
   },
-]
+];
 
 function DockItem({ item, mouseX, index }) {
-  const ref = useRef(null)
-  const [hovered, setHovered] = useState(false)
+  const ref = useRef(null);
+  const [hovered, setHovered] = useState(false);
 
-  const distance = useMotionValue(200)
+  const distance = useMotionValue(200);
 
-  const widthSync = useTransform(distance, [-150, 0, 150], [50, 75, 50])
-  const width = useSpring(widthSync, { mass: 0.1, stiffness: 150, damping: 12 })
+  const widthSync = useTransform(distance, [-150, 0, 150], [50, 75, 50]);
+  const width = useSpring(widthSync, { mass: 0.1, stiffness: 150, damping: 12 });
 
   const handleMouseMove = () => {
-    if (!ref.current) return
-    const rect = ref.current.getBoundingClientRect()
-    const centerX = rect.x + rect.width / 2
-    distance.set(mouseX.get() - centerX)
-  }
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const centerX = rect.x + rect.width / 2;
+    distance.set(mouseX.get() - centerX);
+  };
 
   return (
     <motion.a
@@ -64,8 +64,8 @@ function DockItem({ item, mouseX, index }) {
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => {
-        setHovered(false)
-        distance.set(200)
+        setHovered(false);
+        distance.set(200);
       }}
       initial={{ y: 80, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
@@ -89,19 +89,16 @@ function DockItem({ item, mouseX, index }) {
           </motion.div>
         )}
       </AnimatePresence>
-      <motion.div
-        className={`dock-icon ${item.colorClass}`}
-        style={{ width, height: width }}
-      >
+      <motion.div className={`dock-icon ${item.colorClass}`} style={{ width, height: width }}>
         {item.icon}
       </motion.div>
       <div className="dock-dot" />
     </motion.a>
-  )
+  );
 }
 
 export default function Dock() {
-  const mouseX = useMotionValue(200)
+  const mouseX = useMotionValue(200);
 
   return (
     <motion.div
@@ -115,5 +112,5 @@ export default function Dock() {
         ))}
       </div>
     </motion.div>
-  )
+  );
 }

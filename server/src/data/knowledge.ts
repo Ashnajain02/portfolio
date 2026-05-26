@@ -64,8 +64,19 @@ const KNOWLEDGE_ENTRIES = [
   },
   {
     title: 'This portfolio website',
-    content: `This website (about-ashna-jain.vercel.app) is styled as an interactive desktop environment with draggable windows, a dock, and sticky notes. It was built with React, Vite, and Framer Motion. The terminal you're chatting in is an AI chatbot powered by a multi-source RAG pipeline — it embeds my resume, newsletter articles, and personal knowledge base into pgvector, then uses hybrid retrieval (semantic + keyword + temporal search with Reciprocal Rank Fusion) to find relevant context before the LLM responds. Live data comes from the Eternal Entries journal API and GitHub API. The backend runs on Express/TypeScript deployed on Railway, frontend on Vercel. You can also view my resume as a PDF by clicking the Resume.pdf icon on the desktop, and download it from there.`,
-    tags: ['portfolio', 'website', 'how built', 'chatbot', 'rag', 'architecture', 'desktop', 'terminal', 'resume pdf', 'download'],
+    content: `This website (about-ashna-jain.vercel.app) is styled as an interactive desktop environment with draggable windows, a dock, and sticky notes. It was built with React, Vite, and Framer Motion. The terminal you're chatting in is an AI chatbot powered by a multi-source RAG pipeline — it embeds my resume, newsletter articles, and personal knowledge base into pgvector, then uses hybrid retrieval (semantic + keyword + temporal search with Reciprocal Rank Fusion) to find relevant context before the LLM responds. Live data comes from the Eternal Entries journal API and GitHub API. The backend runs on Express/TypeScript deployed on Fly.io, frontend on Vercel. You can also view my resume as a PDF by clicking the Resume.pdf icon on the desktop, and download it from there.`,
+    tags: [
+      'portfolio',
+      'website',
+      'how built',
+      'chatbot',
+      'rag',
+      'architecture',
+      'desktop',
+      'terminal',
+      'resume pdf',
+      'download',
+    ],
   },
   {
     title: 'Parivartan pitch competition',
@@ -85,12 +96,14 @@ export function getKnowledgeDocuments(): DataDocument[] {
 
     for (const chunk of chunks) {
       const chunkContent = `${entry.title}: ${chunk}`;
-      docs.push(createDocument('general', chunkContent, {
-        category: 'knowledge',
-        title: entry.title,
-        tags: ['knowledge', ...entry.tags, ...extractKeywords(chunk)],
-        sourceRef: `Knowledge Base > ${entry.title}`,
-      }));
+      docs.push(
+        createDocument('general', chunkContent, {
+          category: 'knowledge',
+          title: entry.title,
+          tags: ['knowledge', ...entry.tags, ...extractKeywords(chunk)],
+          sourceRef: `Knowledge Base > ${entry.title}`,
+        }),
+      );
     }
   }
 

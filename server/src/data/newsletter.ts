@@ -16,7 +16,7 @@ interface BeehiivPost {
   content_tags: string[];
   content: {
     free: {
-      web: string;  // HTML content
+      web: string; // HTML content
     };
   };
 }
@@ -26,29 +26,31 @@ interface BeehiivPost {
  * Handles common Beehiiv formatting patterns.
  */
 function htmlToText(html: string): string {
-  return html
-    // Remove style and script blocks entirely
-    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-    // Convert common block elements to newlines
-    .replace(/<\/?(p|div|br|h[1-6]|li|tr|blockquote)[^>]*>/gi, '\n')
-    // Convert list items to bullet points
-    .replace(/<li[^>]*>/gi, '\n- ')
-    // Strip remaining HTML tags
-    .replace(/<[^>]+>/g, '')
-    // Decode common HTML entities
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&#x27;/g, "'")
-    .replace(/&#x2F;/g, '/')
-    // Clean up whitespace
-    .replace(/\n{3,}/g, '\n\n')
-    .replace(/[ \t]+/g, ' ')
-    .trim();
+  return (
+    html
+      // Remove style and script blocks entirely
+      .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+      .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+      // Convert common block elements to newlines
+      .replace(/<\/?(p|div|br|h[1-6]|li|tr|blockquote)[^>]*>/gi, '\n')
+      // Convert list items to bullet points
+      .replace(/<li[^>]*>/gi, '\n- ')
+      // Strip remaining HTML tags
+      .replace(/<[^>]+>/g, '')
+      // Decode common HTML entities
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&#x27;/g, "'")
+      .replace(/&#x2F;/g, '/')
+      // Clean up whitespace
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/[ \t]+/g, ' ')
+      .trim()
+  );
 }
 
 /**
@@ -73,7 +75,7 @@ async function fetchAllPosts(): Promise<BeehiivPost[]> {
       throw new Error(`Beehiiv API ${response.status}: ${response.statusText}`);
     }
 
-    const data = await response.json() as {
+    const data = (await response.json()) as {
       data: BeehiivPost[];
       total_pages: number;
     };
@@ -113,16 +115,20 @@ export async function getNewsletterDocuments(): Promise<DataDocument[]> {
       `Published: ${publishDate.slice(0, 10)}`,
       `URL: ${post.web_url}`,
       post.preview_text ? `Preview: ${post.preview_text}` : '',
-    ].filter(Boolean).join('. ');
+    ]
+      .filter(Boolean)
+      .join('. ');
 
-    docs.push(createDocument('newsletter', summary, {
-      category: 'article_summary',
-      title: post.title,
-      url: post.web_url,
-      timestamp: publishDate,
-      tags: ['newsletter', 'summary', ...(post.content_tags || []), ...extractKeywords(summary)],
-      sourceRef: `Newsletter > "${post.title}" (${publishDate.slice(0, 10)})`,
-    }));
+    docs.push(
+      createDocument('newsletter', summary, {
+        category: 'article_summary',
+        title: post.title,
+        url: post.web_url,
+        timestamp: publishDate,
+        tags: ['newsletter', 'summary', ...(post.content_tags || []), ...extractKeywords(summary)],
+        sourceRef: `Newsletter > "${post.title}" (${publishDate.slice(0, 10)})`,
+      }),
+    );
 
     // Chunk the full article text
     const chunks = chunkText(plainText);
@@ -130,35 +136,55 @@ export async function getNewsletterDocuments(): Promise<DataDocument[]> {
     for (let i = 0; i < chunks.length; i++) {
       const chunkContent = `From newsletter article "${post.title}": ${chunks[i]}`;
 
-      docs.push(createDocument('newsletter', chunkContent, {
-        category: 'article_content',
-        title: post.title,
-        url: post.web_url,
-        timestamp: publishDate,
-        tags: ['newsletter', 'content', ...(post.content_tags || []), ...extractKeywords(chunks[i])],
-        sourceRef: `Newsletter > "${post.title}" > chunk ${i + 1}/${chunks.length}`,
-        chunkIndex: i,
-        totalChunks: chunks.length,
-      }));
+      docs.push(
+        createDocument('newsletter', chunkContent, {
+          category: 'article_content',
+          title: post.title,
+          url: post.web_url,
+          timestamp: publishDate,
+          tags: [
+            'newsletter',
+            'content',
+            ...(post.content_tags || []),
+            ...extractKeywords(chunks[i]),
+          ],
+          sourceRef: `Newsletter > "${post.title}" > chunk ${i + 1}/${chunks.length}`,
+          chunkIndex: i,
+          totalChunks: chunks.length,
+        }),
+      );
     }
   }
 
   // Add a newsletter overview document for count/meta questions
   if (docs.length > 0) {
     const articleSummaries = posts
-      .filter(p => p.content?.free?.web)
-      .map(p => `"${p.title}" (${new Date(p.publish_date * 1000).toISOString().slice(0, 10)})`)
+      .filter((p) => p.content?.free?.web)
+      .map((p) => `"${p.title}" (${new Date(p.publish_date * 1000).toISOString().slice(0, 10)})`)
       .reverse(); // Chronological order
 
-    docs.push(createDocument('newsletter', [
-      `Ashna has published ${articleSummaries.length} newsletter articles for "Undercover Agents" as of ${new Date().toISOString().slice(0, 10)}.`,
-      `Articles in chronological order: ${articleSummaries.join(', ')}.`,
-    ].join(' '), {
-      category: 'newsletter_overview',
-      title: 'Newsletter Overview',
-      tags: ['newsletter', 'overview', 'count', 'articles', 'undercover agents', ...extractKeywords(articleSummaries.join(' '))],
-      sourceRef: 'Newsletter > Overview',
-    }));
+    docs.push(
+      createDocument(
+        'newsletter',
+        [
+          `Ashna has published ${articleSummaries.length} newsletter articles for "Undercover Agents" as of ${new Date().toISOString().slice(0, 10)}.`,
+          `Articles in chronological order: ${articleSummaries.join(', ')}.`,
+        ].join(' '),
+        {
+          category: 'newsletter_overview',
+          title: 'Newsletter Overview',
+          tags: [
+            'newsletter',
+            'overview',
+            'count',
+            'articles',
+            'undercover agents',
+            ...extractKeywords(articleSummaries.join(' ')),
+          ],
+          sourceRef: 'Newsletter > Overview',
+        },
+      ),
+    );
   }
 
   return docs;

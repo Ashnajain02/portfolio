@@ -1,0 +1,7 @@
+node_modules
+dist
+.vercel
+public/resume.pdf
+server/node_modules
+server/dist
+package-lock.json
