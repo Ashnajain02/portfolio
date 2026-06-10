@@ -48,6 +48,13 @@ export const BROWSER_PROJECTS = [
     color: 'warm',
     position: { x: 40, y: 270 },
   },
+  {
+    id: 'divvy',
+    name: 'Divvy',
+    url: 'https://div-vy.vercel.app/',
+    color: 'plum',
+    position: { x: 40, y: 380 },
+  },
 ];
 
 // ============================================================

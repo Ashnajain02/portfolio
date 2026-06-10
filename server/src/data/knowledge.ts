@@ -53,6 +53,11 @@ const KNOWLEDGE_ENTRIES = [
     tags: ['twix', 'project', 'chatbot', 'branching', 'ux'],
   },
   {
+    title: 'Divvy — split-the-bill project',
+    content: `Divvy (div-vy.vercel.app) is a small tool I built to make splitting restaurant bills painless. The thing that always annoyed me about group dinners was the friction of getting paid back — chasing people for Venmo, them mistyping the amount, forgetting who owes what. So Divvy lets you split a receipt in a few taps and then generates prefilled Venmo request links for each person. They tap their link, it's already addressed to my Venmo handle with the exact amount, they hit send. No "what's your @?", no math, no chasing. Tiny project but it removed a real annoyance.`,
+    tags: ['divvy', 'project', 'venmo', 'split bill', 'utility'],
+  },
+  {
     title: 'AI technical understanding',
     content: `I've spent a lot of time understanding AI technically — how it works, how to implement it, how to structure systems around it. I think that's reflected in this chatbot, which pulls from multiple data sources, embeds them, and goes through multiple steps to generate more accurate, context-aware responses.`,
     tags: ['ai', 'technical', 'rag', 'systems'],

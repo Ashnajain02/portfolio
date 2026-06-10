@@ -66,6 +66,10 @@
 .folder--rose .folder-body {
   background: var(--accent-rose);
 }
+.folder--plum .folder-tab,
+.folder--plum .folder-body {
+  background: var(--accent-plum);
+}
 
 /* ===== PDF Icon ===== */
 .pdf-icon-graphic {
