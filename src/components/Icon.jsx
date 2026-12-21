@@ -3,6 +3,23 @@
 // icons here so component files stay focused on layout.
 
 const ICONS = {
+  back: {
+    viewBox: '0 0 24 24',
+    stroke: 'currentColor',
+    strokeWidth: 2.5,
+    body: <polyline points="15 18 9 12 15 6" />,
+  },
+  send: {
+    viewBox: '0 0 24 24',
+    stroke: 'currentColor',
+    strokeWidth: 2.5,
+    body: (
+      <>
+        <line x1="12" y1="20" x2="12" y2="4" />
+        <polyline points="5 11 12 4 19 11" />
+      </>
+    ),
+  },
   github: {
     viewBox: '0 0 24 24',
     fill: 'currentColor',

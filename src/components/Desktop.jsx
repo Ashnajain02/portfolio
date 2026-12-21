@@ -4,6 +4,7 @@ import StickyNote from './StickyNote';
 import ResumeViewer from './ResumeViewer';
 import BrowserWidget from './BrowserWidget';
 import DesktopIcon from './DesktopIcon';
+import { FolderGraphic, PdfGraphic } from './IconGraphics';
 import { useWindowManager } from '../hooks/useWindowManager';
 import { FOLDERS, STICKY_NOTES } from '../data/folders';
 import { BROWSER_PROJECTS } from '../data/siteConfig';
@@ -26,7 +27,7 @@ BROWSER_PROJECTS.forEach((p, i) => {
 
 // Open the terminal by default so first-time visitors see the chatbot
 // without hunting for it. Mobile viewports never reach this component
-// (the mobile gate in App.jsx renders MobileLanding instead).
+// (App.jsx renders MobileHome instead).
 const INITIAL_OPEN = { terminal: true };
 
 export default function Desktop({ onFolderOpen }) {
@@ -71,10 +72,7 @@ export default function Desktop({ onFolderOpen }) {
           label={folder.name}
           onClickAction={(rect) => handleFolderClick(folder, rect)}
         >
-          <div className="folder-icon-graphic">
-            <div className="folder-tab" />
-            <div className="folder-body" />
-          </div>
+          <FolderGraphic />
         </DesktopIcon>
       ))}
 
@@ -85,18 +83,7 @@ export default function Desktop({ onFolderOpen }) {
         label="Resume.pdf"
         onClickAction={() => openWindow('resume')}
       >
-        <div className="pdf-icon-graphic">
-          <div className="pdf-icon-page">
-            <div className="pdf-icon-fold" />
-            <div className="pdf-icon-lines">
-              <div />
-              <div />
-              <div />
-              <div />
-            </div>
-            <div className="pdf-icon-badge">PDF</div>
-          </div>
-        </div>
+        <PdfGraphic />
       </DesktopIcon>
 
       <DesktopIcon

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import App from './App';
 import Notification from './components/Notification';
 
@@ -12,26 +12,38 @@ beforeEach(() => resize(1280));
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '');
 });
 
 describe('App', () => {
-  it('keeps the chat when the window gets narrow and wide again', () => {
+  it('keeps the chat and open windows when the window gets narrow and wide again', () => {
     render(<App />);
-    const input = screen.getByLabelText('Ask a question');
-    fireEvent.change(input, { target: { value: 'draft' } });
+    fireEvent.change(screen.getByLabelText('Ask a question'), { target: { value: 'draft' } });
+    fireEvent.keyDown(screen.getByLabelText('Open Resume.pdf'), { key: 'Enter' });
 
     resize(600);
-    expect(screen.getByText(/full interactive desktop/)).toBeTruthy();
-    resize(1280);
+    fireEvent.click(screen.getByText('ask me anything'));
+    const chat = within(screen.getByRole('dialog', { name: 'ask-ashna' }));
+    expect(chat.getByLabelText('Ask a question').value).toBe('draft');
 
-    expect(screen.queryByText(/full interactive desktop/)).toBeNull();
+    resize(1280);
     expect(screen.getByLabelText('Ask a question').value).toBe('draft');
+    expect(screen.getByLabelText('Close resume')).toBeTruthy();
   });
 
   it('does not load the desktop on mobile', () => {
     resize(600);
-    render(<App />);
-    expect(screen.queryByLabelText('Ask a question')).toBeNull();
+    const { container } = render(<App />);
+    expect(container.querySelector('.desktop-area')).toBeNull();
+  });
+
+  it('shows the phone layout on a phone in landscape', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.stubGlobal('screen', { width: 956, height: 440 });
+    resize(956);
+    const { container } = render(<App />);
+    expect(container.querySelector('.mobile-home')).toBeTruthy();
   });
 
   it('opens icons with the keyboard', () => {
