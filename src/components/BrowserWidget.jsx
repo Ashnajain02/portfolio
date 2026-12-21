@@ -43,7 +43,7 @@ function BrowserFrame({ url, displayUrl, title }) {
 
 export default function BrowserWidget({ isOpen, onClose, url, title, style, zIndex, onFocus }) {
   const dragControls = useDragControls();
-  const displayUrl = url.replace('https://', '').replace(/\/$/, '');
+  const displayUrl = url.replace('https://', '').replace(/\/?(\?.*)?$/, '');
 
   return (
     <AnimatePresence>
