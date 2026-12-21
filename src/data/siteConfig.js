@@ -34,7 +34,9 @@ export const BROWSER_PROJECTS = [
   {
     id: 'echo',
     name: 'Echo',
-    url: 'https://www.echo-entries.com/',
+    // The query avoids copies of the page that browsers cached while Echo still
+    // refused to be embedded; those would keep showing up blank.
+    url: 'https://www.echo-entries.com/?from=portfolio',
     color: 'sage',
     position: { x: 40, y: 50 },
   },
