@@ -3,6 +3,7 @@ import {
   extractQueryTerms,
   detectTemporalIntent,
   detectSourceHint,
+  isFollowUp,
   reciprocalRankFusion,
   ensureSourceDiversity,
 } from './retriever.js';
@@ -17,7 +18,7 @@ function makeResult(id: string, source: SearchResult['document']['source']): Sea
 
 describe('extractQueryTerms', () => {
   it('lowercases and filters stop words', () => {
-    expect(extractQueryTerms('What is the latest commit?')).toEqual(['latest', 'commit?']);
+    expect(extractQueryTerms('What is the latest commit?')).toEqual(['latest', 'commit']);
   });
 
   it('drops tokens of length ≤ 2', () => {
@@ -29,13 +30,38 @@ describe('extractQueryTerms', () => {
   });
 });
 
-describe('detectTemporalIntent', () => {
-  it('detects "latest" as newest', () => {
-    expect(detectTemporalIntent('what is the latest project?')).toMatchObject({ order: 'newest' });
+describe('extractQueryTerms punctuation', () => {
+  it('strips it around words but keeps it inside them', () => {
+    expect(extractQueryTerms('Divvy? "Node.js", TJX!')).toEqual(['divvy', 'node.js', 'tjx']);
   });
 
-  it('detects "oldest" as oldest', () => {
-    expect(detectTemporalIntent('what was the oldest commit?')).toMatchObject({ order: 'oldest' });
+  it('drops repeats and caps the number of terms', () => {
+    expect(extractQueryTerms('echo echo')).toEqual(['echo']);
+    const long = Array.from({ length: 50 }, (_, i) => `word${i}`).join(' ');
+    expect(extractQueryTerms(long).length).toBeLessThanOrEqual(12);
+  });
+});
+
+describe('isFollowUp', () => {
+  it.each(['tell me more', 'what about Twix?', 'why did you build it?', 'and the one before?'])(
+    'recognises "%s"',
+    (query) => expect(isFollowUp(query)).toBe(true),
+  );
+
+  it.each(['tell me about Echo', 'what programming languages do you know?'])(
+    'leaves "%s" alone',
+    (query) => expect(isFollowUp(query)).toBe(false),
+  );
+});
+
+describe('detectTemporalIntent', () => {
+  it.each(['what is your current job?', 'what was your first job?', 'latest project?'])(
+    'ignores "%s": only newsletters have dates',
+    (query) => expect(detectTemporalIntent(query)).toBeNull(),
+  );
+
+  it('detects the oldest newsletter', () => {
+    expect(detectTemporalIntent('what was your first article?')).toMatchObject({ order: 'oldest' });
   });
 
   it('routes newsletter-flavored temporal queries to newsletter source', () => {
@@ -64,6 +90,11 @@ describe('detectSourceHint', () => {
   it('finds general for personal-knowledge keywords', () => {
     expect(detectSourceHint('tell me about Echo')).toBe('general');
   });
+
+  it.each(['how does this website work?', 'tell me about the internet', 'what is ashna jain like'])(
+    'finds nothing in "%s"',
+    (query) => expect(detectSourceHint(query)).toBeUndefined(),
+  );
 
   it('returns undefined when nothing matches', () => {
     expect(detectSourceHint('hello there')).toBeUndefined();
@@ -109,7 +140,7 @@ describe('ensureSourceDiversity', () => {
     expect(ensureSourceDiversity(results, 5)).toEqual(results);
   });
 
-  it('round-robins across sources when the top is single-source', () => {
+  it('gives the last place to another source when the top is single-source', () => {
     const results = [
       makeResult('r1', 'resume'),
       makeResult('r2', 'resume'),
@@ -120,6 +151,13 @@ describe('ensureSourceDiversity', () => {
     const diversified = ensureSourceDiversity(results, 3);
     const sources = diversified.map((r) => r.document.source);
     expect(new Set(sources).size).toBeGreaterThan(1);
+  });
+
+  it('leaves the ranking alone when the top is already mixed', () => {
+    const results = ['resume', 'newsletter', 'resume', 'general'].map((source, i) =>
+      makeResult(`d${i}`, source as SearchResult['document']['source']),
+    );
+    expect(ensureSourceDiversity(results, 3).map((r) => r.document.id)).toEqual(['d0', 'd1', 'd2']);
   });
 
   it('falls back to top-scored remaining when only one source exists', () => {

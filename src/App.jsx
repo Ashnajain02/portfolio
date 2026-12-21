@@ -31,21 +31,37 @@ const WELCOME_TIPS = [
   { title: 'Tip', message: 'Everything is draggable — move things around!' },
 ];
 
+// Places where the browser's own menu is useful: copy, paste, open link.
+const NATIVE_MENU_AREAS = 'input, a, .terminal-widget, .resume-viewer, .browser-widget';
+
 export default function App() {
   const isMobile = useViewportIsMobile();
+  // Once shown, the desktop stays mounted (hidden) while the window is narrow,
+  // so resizing doesn't throw away the chat and open windows.
+  const [desktopShown, setDesktopShown] = useState(!isMobile);
+  if (!isMobile && !desktopShown) setDesktopShown(true);
   const [openFolder, setOpenFolder] = useState(null);
   const [folderOrigin, setFolderOrigin] = useState({ x: 0, y: 0 });
   const [showSplash, setShowSplash] = useState(true);
   const [contextMenu, setContextMenu] = useState(null);
 
-  const toasts = useToastQueue();
+  const { toasts, push, dismiss, startSequenceWhen } = useToastQueue();
 
   // Kick off the welcome-tip sequence once the splash has cleared.
   // (Skipped when isMobile since the desktop UI never renders.)
   useEffect(() => {
     if (isMobile) return;
-    toasts.startSequenceWhen(!showSplash, WELCOME_TIPS);
-  }, [showSplash, toasts, isMobile]);
+    startSequenceWhen(!showSplash, WELCOME_TIPS);
+  }, [showSplash, startSequenceWhen, isMobile]);
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setContextMenu(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [contextMenu]);
 
   const handleFolderOpen = useCallback((folder, originRect) => {
     setFolderOrigin({
@@ -55,7 +71,13 @@ export default function App() {
     setOpenFolder(folder);
   }, []);
 
+  const closeFolder = useCallback(() => setOpenFolder(null), []);
+
   const handleContextMenu = useCallback((e) => {
+    if (e.target.closest(NATIVE_MENU_AREAS)) {
+      setContextMenu(null);
+      return;
+    }
     e.preventDefault();
     setContextMenu({ x: e.clientX, y: e.clientY });
   }, []);
@@ -68,59 +90,59 @@ export default function App() {
     (action) => {
       setContextMenu(null);
       if (action === 'about') {
-        toasts.push({
+        push({
           title: 'About',
           message: `Built with React + Framer Motion by ${PROFILE.name}`,
         });
       }
     },
-    [toasts],
+    [push],
   );
-
-  if (isMobile) return <MobileLanding />;
 
   return (
     <>
-      <AnimatePresence>
-        {showSplash && <Splash onComplete={() => setShowSplash(false)} />}
-      </AnimatePresence>
+      {isMobile && <MobileLanding />}
+      {desktopShown && (
+        <div style={{ display: isMobile ? 'none' : 'contents' }}>
+          <AnimatePresence>
+            {showSplash && <Splash onComplete={() => setShowSplash(false)} />}
+          </AnimatePresence>
 
-      <Wallpaper />
+          <Wallpaper />
 
-      <div className="app-container" onContextMenu={handleContextMenu} onClick={handleClick}>
-        <TopBar />
-        <Desktop onFolderOpen={handleFolderOpen} />
-        <Dock />
-      </div>
+          <div className="app-container" onContextMenu={handleContextMenu} onClick={handleClick}>
+            <TopBar />
+            <Desktop onFolderOpen={handleFolderOpen} />
+            <Dock />
+          </div>
 
-      <div className="notification-stack">
-        <AnimatePresence>
-          {toasts.toasts.map((toast) => (
-            <Notification
-              key={toast.id}
-              title={toast.title}
-              message={toast.message}
-              onDismiss={() => toasts.dismiss(toast.id)}
-            />
-          ))}
-        </AnimatePresence>
-      </div>
+          <div className="notification-stack">
+            <AnimatePresence>
+              {toasts.map((toast) => (
+                <Notification
+                  key={toast.id}
+                  id={toast.id}
+                  title={toast.title}
+                  message={toast.message}
+                  onDismiss={dismiss}
+                />
+              ))}
+            </AnimatePresence>
+          </div>
 
-      <AnimatePresence>
-        {contextMenu && (
-          <ContextMenu x={contextMenu.x} y={contextMenu.y} onAction={handleContextAction} />
-        )}
-      </AnimatePresence>
+          <AnimatePresence>
+            {contextMenu && (
+              <ContextMenu x={contextMenu.x} y={contextMenu.y} onAction={handleContextAction} />
+            )}
+          </AnimatePresence>
 
-      <AnimatePresence>
-        {openFolder && (
-          <FolderWindow
-            folder={openFolder}
-            origin={folderOrigin}
-            onClose={() => setOpenFolder(null)}
-          />
-        )}
-      </AnimatePresence>
+          <AnimatePresence>
+            {openFolder && (
+              <FolderWindow folder={openFolder} origin={folderOrigin} onClose={closeFolder} />
+            )}
+          </AnimatePresence>
+        </div>
+      )}
     </>
   );
 }

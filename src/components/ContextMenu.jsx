@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { PROFILE, DOCK_LINKS } from '../data/siteConfig';
+import { DOCK_LINKS, SOURCE_CODE_URL } from '../data/siteConfig';
 
 const MENU_ITEMS = [
   { id: 'about', label: 'About This Portfolio', icon: '~' },
@@ -19,6 +19,7 @@ export default function ContextMenu({ x, y, onAction }) {
   return (
     <motion.div
       className="context-menu"
+      role="menu"
       style={{ left: adjustedX, top: adjustedY }}
       initial={{ opacity: 0, scale: 0.8, y: -10 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -30,12 +31,14 @@ export default function ContextMenu({ x, y, onAction }) {
         item.id.startsWith('divider') ? (
           <div key={item.id} className="context-menu-divider" />
         ) : (
-          <motion.div
+          <motion.button
             key={item.id}
+            type="button"
+            role="menuitem"
             className="context-menu-item"
             onClick={() => {
               if (item.id === 'refresh') window.location.reload();
-              else if (item.id === 'github') window.open(PROFILE.github, '_blank');
+              else if (item.id === 'github') window.open(SOURCE_CODE_URL, '_blank', 'noopener');
               else if (item.id === 'contact') window.location.href = DOCK_LINKS.email;
               else onAction(item.id);
             }}
@@ -44,7 +47,7 @@ export default function ContextMenu({ x, y, onAction }) {
           >
             <span className="context-menu-icon">{item.icon}</span>
             <span>{item.label}</span>
-          </motion.div>
+          </motion.button>
         ),
       )}
     </motion.div>

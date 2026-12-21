@@ -11,6 +11,9 @@
 .desktop-area {
   flex: 1;
   position: relative;
+  /* Own stacking context: however high window z-indices climb, windows stay
+   * below the top bar and dock. */
+  z-index: 0;
   padding: 46px 30px 100px;
   overflow: visible;
 }

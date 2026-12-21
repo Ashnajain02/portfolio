@@ -1,3 +1,5 @@
+import type { z } from 'zod';
+
 // ============================================================
 // Unified data document — all data sources normalize to this
 // ============================================================
@@ -42,8 +44,6 @@ export interface ChatSession {
 // ============================================================
 // Tool system types
 // ============================================================
-import type { z } from 'zod';
-
 /**
  * Tool definition. The input schema is a zod schema — both the source of
  * truth for runtime validation and the source for the JSON Schema that
@@ -53,7 +53,15 @@ export interface ToolDefinition<TSchema extends z.ZodTypeAny = z.ZodTypeAny> {
   name: string;
   description: string;
   inputSchema: TSchema;
-  execute: (args: z.infer<TSchema>) => Promise<ToolResult>;
+  execute: (args: z.infer<TSchema>, context: ToolContext) => Promise<ToolResult>;
+}
+
+/** What a tool needs to know about the chat turn it runs in. */
+export interface ToolContext {
+  /** Aborts when the visitor disconnects. */
+  signal?: AbortSignal;
+  /** The visitor's IANA timezone. */
+  timezone?: string;
 }
 
 export interface ToolResult {
@@ -78,7 +86,7 @@ export type StreamEvent =
   | { type: 'session'; data: string }
   | { type: 'plan'; data: AgentPlan }
   | { type: 'tool_call'; data: { id: string; name: string; arguments: Record<string, unknown> } }
-  | { type: 'tool_result'; data: { name: string; result: ToolResult } }
+  | { type: 'tool_result'; data: { name: string; success: boolean } }
   | { type: 'token'; data: string }
   | { type: 'sources'; data: string[] }
   | { type: 'done'; data: null }
@@ -89,5 +97,8 @@ export type StreamEvent =
 // ============================================================
 export interface SearchResult {
   document: DataDocument;
+  /** Ranking score. Only meaningful relative to other results of the same search. */
   score: number;
+  /** Cosine similarity to the query, in [0, 1]. Absent when the query couldn't be embedded. */
+  similarity?: number;
 }

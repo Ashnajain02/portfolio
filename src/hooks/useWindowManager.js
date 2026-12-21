@@ -24,9 +24,12 @@ export function useWindowManager(initialZIndices = {}, initialOpen = {}) {
   const counterRef = useRef(Math.max(0, ...Object.values(initialZIndices), 0));
 
   const focus = useCallback((id) => {
-    counterRef.current += 1;
-    const next = counterRef.current;
-    setZIndices((prev) => ({ ...prev, [id]: next }));
+    const next = counterRef.current + 1;
+    counterRef.current = next;
+    setZIndices((prev) => {
+      const isOnTop = Object.keys(prev).every((other) => other === id || prev[other] < prev[id]);
+      return isOnTop ? prev : { ...prev, [id]: next };
+    });
   }, []);
 
   const open = useCallback(

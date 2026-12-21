@@ -1,5 +1,6 @@
 import { env } from '../config/env.js';
 import { MAX_PAGINATION_PAGES } from '../config/constants.js';
+import { htmlToText } from '../utils/html.js';
 import { createDocument, chunkText, extractKeywords } from './normalize.js';
 import type { DataDocument } from '../types/index.js';
 
@@ -11,7 +12,8 @@ interface BeehiivPost {
   subtitle: string;
   slug: string;
   web_url: string;
-  publish_date: number;
+  /** Unix seconds. Unset or in the future for a post that isn't out yet. */
+  publish_date: number | null;
   preview_text: string;
   content_tags: string[];
   content: {
@@ -21,43 +23,22 @@ interface BeehiivPost {
   };
 }
 
-/**
- * Strips HTML tags and extracts clean text from newsletter HTML content.
- * Handles common Beehiiv formatting patterns.
- */
-function htmlToText(html: string): string {
-  return (
-    html
-      // Remove style and script blocks entirely
-      .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
-      .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
-      // Convert common block elements to newlines
-      .replace(/<\/?(p|div|br|h[1-6]|li|tr|blockquote)[^>]*>/gi, '\n')
-      // Convert list items to bullet points
-      .replace(/<li[^>]*>/gi, '\n- ')
-      // Strip remaining HTML tags
-      .replace(/<[^>]+>/g, '')
-      // Decode common HTML entities
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&#x27;/g, "'")
-      .replace(/&#x2F;/g, '/')
-      // Clean up whitespace
-      .replace(/\n{3,}/g, '\n\n')
-      .replace(/[ \t]+/g, ' ')
-      .trim()
-  );
+type PublishedPost = BeehiivPost & { publish_date: number };
+
+/** Beehiiv's `confirmed` status also covers scheduled posts, which must not leak early. */
+export function isPublished(post: BeehiivPost, now = Date.now()): post is PublishedPost {
+  return !!post.publish_date && post.publish_date * 1000 <= now;
+}
+
+export function isNewsletterConfigured(): boolean {
+  return !!env.BEEHIIV_API_KEY && !!env.BEEHIIV_PUBLICATION_ID;
 }
 
 /**
  * Fetches all published newsletter posts from Beehiiv.
  */
-async function fetchAllPosts(): Promise<BeehiivPost[]> {
-  if (!env.BEEHIIV_API_KEY || !env.BEEHIIV_PUBLICATION_ID) {
+async function fetchAllPosts(): Promise<PublishedPost[]> {
+  if (!isNewsletterConfigured()) {
     throw new Error('Beehiiv API not configured');
   }
 
@@ -80,24 +61,27 @@ async function fetchAllPosts(): Promise<BeehiivPost[]> {
       total_pages: number;
     };
 
+    if (!Array.isArray(data.data)) throw new Error('Beehiiv API returned no post list');
     posts.push(...data.data);
     hasMore = page < data.total_pages && page < MAX_PAGINATION_PAGES;
     page++;
   }
 
-  return posts;
+  // Oldest first, whatever order the API used.
+  return posts.filter((post) => isPublished(post)).sort((a, b) => a.publish_date - b.publish_date);
 }
 
 /**
  * Converts newsletter posts into chunked, normalized DataDocuments
  * ready for embedding into pgvector.
  *
- * Each article is chunked into ~500 char segments with overlap,
+ * Each article is chunked into ~800 char segments with overlap,
  * preserving the article title and metadata in each chunk for context.
  */
 export async function getNewsletterDocuments(): Promise<DataDocument[]> {
   const posts = await fetchAllPosts();
   const docs: DataDocument[] = [];
+  const included: string[] = [];
 
   for (const post of posts) {
     const htmlContent = post.content?.free?.web;
@@ -107,6 +91,8 @@ export async function getNewsletterDocuments(): Promise<DataDocument[]> {
     if (plainText.length < 50) continue; // Skip empty/tiny posts
 
     const publishDate = new Date(post.publish_date * 1000).toISOString();
+
+    included.push(`"${post.title}" (${publishDate.slice(0, 10)})`);
 
     // Create a summary document for the whole article
     const summary = [
@@ -157,18 +143,13 @@ export async function getNewsletterDocuments(): Promise<DataDocument[]> {
   }
 
   // Add a newsletter overview document for count/meta questions
-  if (docs.length > 0) {
-    const articleSummaries = posts
-      .filter((p) => p.content?.free?.web)
-      .map((p) => `"${p.title}" (${new Date(p.publish_date * 1000).toISOString().slice(0, 10)})`)
-      .reverse(); // Chronological order
-
+  if (included.length > 0) {
     docs.push(
       createDocument(
         'newsletter',
         [
-          `Ashna has published ${articleSummaries.length} newsletter articles for "Undercover Agents" as of ${new Date().toISOString().slice(0, 10)}.`,
-          `Articles in chronological order: ${articleSummaries.join(', ')}.`,
+          `Ashna has published ${included.length} newsletter articles for "Undercover Agents" as of ${new Date().toISOString().slice(0, 10)}.`,
+          `Articles in chronological order: ${included.join(', ')}.`,
         ].join(' '),
         {
           category: 'newsletter_overview',
@@ -179,7 +160,7 @@ export async function getNewsletterDocuments(): Promise<DataDocument[]> {
             'count',
             'articles',
             'undercover agents',
-            ...extractKeywords(articleSummaries.join(' ')),
+            ...extractKeywords(included.join(' ')),
           ],
           sourceRef: 'Newsletter > Overview',
         },

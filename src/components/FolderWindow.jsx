@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { motion } from 'framer-motion';
+import WindowCloseButton from './WindowCloseButton';
 
 function GalleryContent({ content }) {
   return (
@@ -53,6 +55,14 @@ export default function FolderWindow({ folder, origin, onClose }) {
   const targetX = (window.innerWidth - windowWidth) / 2;
   const targetY = (window.innerHeight - windowHeight) / 2;
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const renderContent = () => {
     if (folder.type === 'gallery') {
       return <GalleryContent content={folder.content} />;
@@ -72,6 +82,8 @@ export default function FolderWindow({ folder, origin, onClose }) {
       />
       <motion.div
         className="window"
+        role="dialog"
+        aria-label={folder.name}
         style={{
           width: windowWidth,
           height: windowHeight,
@@ -89,9 +101,7 @@ export default function FolderWindow({ folder, origin, onClose }) {
         }}
       >
         <div className="window-titlebar">
-          <div className="window-dots">
-            <div className="window-dot window-dot--close" onClick={onClose} />
-          </div>
+          <WindowCloseButton label={folder.name} onClose={onClose} />
           <span className="window-title">{folder.name}</span>
           <div style={{ width: 54 }} />
         </div>

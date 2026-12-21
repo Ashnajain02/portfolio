@@ -1,7 +1,12 @@
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
-import type { ToolDefinition, ToolResult } from '../types/index.js';
+import type { ToolContext, ToolDefinition, ToolResult } from '../types/index.js';
 import { getErrorMessage } from '../utils/errors.js';
+
+/** LLMs often send `null` for an optional argument they mean to leave out. */
+function dropNulls(args: unknown): unknown {
+  if (typeof args !== 'object' || args === null || Array.isArray(args)) return args;
+  return Object.fromEntries(Object.entries(args).filter(([, value]) => value !== null));
+}
 
 /**
  * Central tool registry. Tools self-describe with a zod input schema, which
@@ -10,26 +15,22 @@ import { getErrorMessage } from '../utils/errors.js';
  * consumes. One source of truth instead of two.
  */
 export class ToolRegistry {
-  private tools = new Map<string, ToolDefinition<z.ZodTypeAny>>();
+  private tools = new Map<string, ToolDefinition>();
 
   register<T extends z.ZodTypeAny>(tool: ToolDefinition<T>): void {
     if (this.tools.has(tool.name)) {
       throw new Error(`Tool "${tool.name}" is already registered`);
     }
-    this.tools.set(tool.name, tool as unknown as ToolDefinition<z.ZodTypeAny>);
+    this.tools.set(tool.name, tool as unknown as ToolDefinition);
   }
 
-  get(name: string): ToolDefinition<z.ZodTypeAny> | undefined {
-    return this.tools.get(name);
-  }
-
-  async execute(name: string, args: unknown): Promise<ToolResult> {
+  async execute(name: string, args: unknown, context: ToolContext = {}): Promise<ToolResult> {
     const tool = this.tools.get(name);
     if (!tool) {
       return { success: false, data: null, source: 'general', error: `Unknown tool: ${name}` };
     }
 
-    const parsed = tool.inputSchema.safeParse(args);
+    const parsed = tool.inputSchema.safeParse(dropNulls(args));
     if (!parsed.success) {
       const detail = parsed.error.issues
         .map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
@@ -43,7 +44,7 @@ export class ToolRegistry {
     }
 
     try {
-      return await tool.execute(parsed.data);
+      return await tool.execute(parsed.data, context);
     } catch (err) {
       return {
         success: false,
@@ -64,10 +65,7 @@ export class ToolRegistry {
       function: {
         name: tool.name,
         description: tool.description,
-        parameters: zodToJsonSchema(tool.inputSchema, { target: 'openAi' }) as Record<
-          string,
-          unknown
-        >,
+        parameters: z.toJSONSchema(tool.inputSchema) as Record<string, unknown>,
       },
     }));
   }
