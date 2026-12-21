@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ChatProvider } from '../hooks/useChat';
 import Terminal from './Terminal';
+
+const terminal = (
+  <ChatProvider>
+    <Terminal isOpen onFocus={() => {}} onClose={() => {}} />
+  </ChatProvider>
+);
 
 function stream(events) {
   const text = events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('');
@@ -14,7 +21,7 @@ async function ask(response) {
     'fetch',
     vi.fn(async () => response),
   );
-  const { container } = render(<Terminal isOpen onFocus={() => {}} onClose={() => {}} />);
+  const { container } = render(terminal);
   fireEvent.change(input(), { target: { value: 'hi' } });
   fireEvent.keyDown(input(), { key: 'Enter' });
   await waitFor(() => input());
@@ -65,7 +72,7 @@ describe('Terminal', () => {
 
   it('does not send while text is being composed', () => {
     vi.stubGlobal('fetch', vi.fn());
-    render(<Terminal isOpen onFocus={() => {}} onClose={() => {}} />);
+    render(terminal);
     fireEvent.change(input(), { target: { value: 'に' } });
     fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
     expect(fetch).not.toHaveBeenCalled();

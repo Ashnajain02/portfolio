@@ -7,7 +7,8 @@ import FolderWindow from './components/FolderWindow';
 import Splash from './components/Splash';
 import ContextMenu from './components/ContextMenu';
 import Notification from './components/Notification';
-import MobileLanding from './components/MobileLanding';
+import MobileHome from './components/MobileHome';
+import { ChatProvider } from './hooks/useChat';
 import { useToastQueue } from './hooks/useToastQueue';
 import { useViewportIsMobile } from './hooks/useViewportIsMobile';
 import { PROFILE } from './data/siteConfig';
@@ -34,10 +35,10 @@ const WELCOME_TIPS = [
 // Places where the browser's own menu is useful: copy, paste, open link.
 const NATIVE_MENU_AREAS = 'input, a, .terminal-widget, .resume-viewer, .browser-widget';
 
-export default function App() {
+function Site() {
   const isMobile = useViewportIsMobile();
   // Once shown, the desktop stays mounted (hidden) while the window is narrow,
-  // so resizing doesn't throw away the chat and open windows.
+  // so resizing doesn't throw away open windows.
   const [desktopShown, setDesktopShown] = useState(!isMobile);
   if (!isMobile && !desktopShown) setDesktopShown(true);
   const [openFolder, setOpenFolder] = useState(null);
@@ -101,7 +102,7 @@ export default function App() {
 
   return (
     <>
-      {isMobile && <MobileLanding />}
+      {isMobile && <MobileHome />}
       {desktopShown && (
         <div style={{ display: isMobile ? 'none' : 'contents' }}>
           <AnimatePresence>
@@ -144,5 +145,13 @@ export default function App() {
         </div>
       )}
     </>
+  );
+}
+
+export default function App() {
+  return (
+    <ChatProvider>
+      <Site />
+    </ChatProvider>
   );
 }
