@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * Manages a queue of notification toasts. Two responsibilities:
@@ -49,5 +49,8 @@ export function useToastQueue() {
     [push],
   );
 
-  return { toasts, push, dismiss, startSequenceWhen };
+  return useMemo(
+    () => ({ toasts, push, dismiss, startSequenceWhen }),
+    [toasts, push, dismiss, startSequenceWhen],
+  );
 }

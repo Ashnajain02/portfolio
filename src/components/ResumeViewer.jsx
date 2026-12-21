@@ -2,6 +2,7 @@ import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { PROFILE, RESUME } from '../data/siteConfig';
 import { SPRING } from '../animations';
 import Icon from './Icon';
+import WindowCloseButton from './WindowCloseButton';
 
 export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }) {
   const dragControls = useDragControls();
@@ -27,9 +28,7 @@ export default function ResumeViewer({ isOpen, onClose, style, zIndex, onFocus }
             onPointerDown={(e) => dragControls.start(e)}
             style={{ cursor: 'grab', touchAction: 'none' }}
           >
-            <div className="window-dots">
-              <div className="window-dot window-dot--close" onClick={onClose} />
-            </div>
+            <WindowCloseButton label="resume" onClose={onClose} />
             <span className="window-title">Resume.pdf</span>
             <a
               href={PROFILE.resumeDownloadFile}

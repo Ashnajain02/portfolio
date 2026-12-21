@@ -1,7 +1,8 @@
-import { v4 as uuid } from 'uuid';
+import { randomUUID } from 'node:crypto';
 import { getPool } from '../db/pool.js';
 import { MAX_CONTEXT_MESSAGES, MAX_TOKEN_ESTIMATE_CHARS } from '../config/constants.js';
 import { createLogger } from '../utils/logger.js';
+import { getErrorMessage } from '../utils/errors.js';
 import type { ChatMessage, ChatSession } from '../types/index.js';
 
 const log = createLogger('memory');
@@ -52,7 +53,7 @@ async function deleteStaleSessions(): Promise<void> {
   } catch (err) {
     // Best-effort — a failure here shouldn't prevent the new session.
     log.warn('Stale-session cleanup failed', {
-      error: err instanceof Error ? err.message : String(err),
+      error: getErrorMessage(err),
     });
   }
 }
@@ -62,7 +63,7 @@ export async function createSession(): Promise<ChatSession> {
   // hits the last_active_at index.
   await deleteStaleSessions();
 
-  const id = uuid();
+  const id = randomUUID();
   const db = getPool();
   await db.query('INSERT INTO chat_sessions (id) VALUES ($1)', [id]);
 
@@ -97,7 +98,12 @@ export async function getSession(id: string): Promise<ChatSession | undefined> {
   };
 }
 
-export async function addMessage(sessionId: string, message: ChatMessage): Promise<void> {
+/**
+ * Appends one or more messages. A question and its answer are stored together
+ * once the reply is complete, so a failed turn never leaves a question
+ * without an answer in the history.
+ */
+export async function addMessages(sessionId: string, messages: ChatMessage[]): Promise<void> {
   const db = getPool();
   // Atomic append — no read-modify-write race.
   await db.query(
@@ -105,34 +111,22 @@ export async function addMessage(sessionId: string, message: ChatMessage): Promi
      SET messages = messages || $2::jsonb,
          last_active_at = NOW()
      WHERE id = $1`,
-    [sessionId, JSON.stringify([message])],
+    [sessionId, JSON.stringify(messages)],
   );
 }
 
 /**
- * Returns the context-window-safe message history for the LLM. Keeps
- * the most recent messages that fit within MAX_TOKEN_ESTIMATE_CHARS,
- * with a floor of MAX_CONTEXT_MESSAGES regardless of size.
+ * The most recent messages that fit the LLM's context budget: at most
+ * MAX_CONTEXT_MESSAGES of them and MAX_TOKEN_ESTIMATE_CHARS in total, but
+ * always the last exchange (question + answer) whatever its size.
  */
-export async function getContextMessages(sessionId: string): Promise<ChatMessage[]> {
-  const db = getPool();
-  const result = await db.query<{ messages: ChatMessage[] }>(
-    'SELECT messages FROM chat_sessions WHERE id = $1',
-    [sessionId],
-  );
-  const messages = result.rows[0]?.messages ?? [];
-
-  if (messages.length <= MAX_CONTEXT_MESSAGES) return messages;
-
-  // Walk backwards keeping messages until we'd exceed the char budget.
-  // Always keep at least the last 2 messages (current user + prior reply).
+export function selectContextMessages(messages: ChatMessage[]): ChatMessage[] {
   const kept: ChatMessage[] = [];
   let charCount = 0;
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const msgChars = messages[i].content.length;
-    if (charCount + msgChars > MAX_TOKEN_ESTIMATE_CHARS && kept.length > 2) break;
-    kept.push(messages[i]);
-    charCount += msgChars;
+  for (const message of messages.slice(-MAX_CONTEXT_MESSAGES).reverse()) {
+    charCount += message.content.length;
+    if (charCount > MAX_TOKEN_ESTIMATE_CHARS && kept.length >= 2) break;
+    kept.push(message);
   }
   return kept.reverse();
 }

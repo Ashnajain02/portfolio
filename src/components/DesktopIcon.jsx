@@ -70,9 +70,19 @@ export default function DesktopIcon({
     onClickAction(ref.current?.getBoundingClientRect());
   });
 
+  const handleKeyDown = (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault(); // Space would scroll
+    onClickAction(ref.current?.getBoundingClientRect());
+  };
+
   return (
     <motion.div
       ref={ref}
+      role="button"
+      tabIndex={0}
+      aria-label={`Open ${label}`}
+      onKeyDown={handleKeyDown}
       className={`folder-icon ${className || ''}`}
       style={{ left: position.x, top: position.y }}
       drag

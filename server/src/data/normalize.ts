@@ -79,9 +79,11 @@ function splitSentences(text: string): string[] {
   for (const paragraph of paragraphs) {
     if (!paragraph.trim()) continue;
 
-    // Match sentences: split after .!? followed by space+capital or end
-    // But not after single uppercase letter (abbreviations) or digits (decimals)
-    const parts = paragraph.split(/(?<=[.!?])\s+(?=[A-Z])/);
+    // Split after .!? followed by a space and a capital, unless the period
+    // belongs to an abbreviation or an initial.
+    const parts = paragraph.split(
+      /(?<=[.!?])(?<!\b(?:Dr|Mr|Mrs|Ms|Prof|Sr|Jr|St|Inc|vs|etc|e\.g|i\.e|[A-Z])\.)\s+(?=[A-Z])/,
+    );
 
     for (const part of parts) {
       const trimmed = part.trim();
@@ -136,6 +138,9 @@ export function chunkText(
     }
 
     chunks.push(chunk.trim());
+
+    // Done. Overlapping once more would only repeat the last sentence.
+    if (endIdx >= sentences.length) break;
 
     // Move start forward, keeping overlap
     const advance = endIdx - startIdx;

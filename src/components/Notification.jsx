@@ -1,11 +1,14 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
 
-export default function Notification({ title, message, onDismiss }) {
+export default function Notification({ id, title, message, onDismiss }) {
+  // `onDismiss` must be stable: a new function would restart the timer.
+  const dismiss = useCallback(() => onDismiss(id), [id, onDismiss]);
+
   useEffect(() => {
-    const timer = setTimeout(onDismiss, 5000);
+    const timer = setTimeout(dismiss, 5000);
     return () => clearTimeout(timer);
-  }, [onDismiss]);
+  }, [dismiss]);
 
   return (
     <motion.div
@@ -14,7 +17,7 @@ export default function Notification({ title, message, onDismiss }) {
       animate={{ x: 0, opacity: 1, scale: 1 }}
       exit={{ x: 320, opacity: 0, scale: 0.8 }}
       transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-      onClick={onDismiss}
+      onClick={dismiss}
       layout
     >
       <div className="notification-icon">

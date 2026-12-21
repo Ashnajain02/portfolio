@@ -1,16 +1,19 @@
 import { openai } from '../config/openai.js';
 import { EMBEDDING_MODEL } from '../config/constants.js';
 
-// LRU-style embedding cache — avoids re-embedding identical queries
+// Small LRU cache — avoids re-embedding identical queries. A Map iterates in
+// insertion order, so re-inserting on every hit keeps the oldest-used first.
 const embeddingCache = new Map<string, { embedding: number[]; timestamp: number }>();
 const CACHE_MAX = 50;
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
 
 function getCachedEmbedding(text: string): number[] | null {
   const entry = embeddingCache.get(text);
-  if (entry && Date.now() - entry.timestamp < CACHE_TTL) return entry.embedding;
-  if (entry) embeddingCache.delete(text);
-  return null;
+  if (!entry) return null;
+  embeddingCache.delete(text);
+  if (Date.now() - entry.timestamp >= CACHE_TTL) return null;
+  embeddingCache.set(text, entry);
+  return entry.embedding;
 }
 
 function cacheEmbedding(text: string, embedding: number[]): void {
@@ -25,17 +28,17 @@ function cacheEmbedding(text: string, embedding: number[]): void {
  * Generates an embedding vector for a single text string.
  * Uses an in-memory cache to avoid redundant API calls.
  */
-export async function embedText(text: string): Promise<number[]> {
+export async function embedText(text: string, signal?: AbortSignal): Promise<number[]> {
   const cleaned = text.replace(/\n/g, ' ').trim();
   if (!cleaned) throw new Error('Cannot embed empty text');
 
   const cached = getCachedEmbedding(cleaned);
   if (cached) return cached;
 
-  const response = await openai.embeddings.create({
-    model: EMBEDDING_MODEL,
-    input: cleaned,
-  });
+  const response = await openai.embeddings.create(
+    { model: EMBEDDING_MODEL, input: cleaned },
+    { signal },
+  );
 
   if (!response.data[0]) throw new Error('No embedding returned');
   const embedding = response.data[0].embedding;

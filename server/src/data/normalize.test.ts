@@ -39,6 +39,18 @@ describe('chunkText', () => {
   });
 });
 
+describe('chunkText edge cases', () => {
+  it('does not end with a chunk that only repeats the last sentence', () => {
+    const text = 'Sentence A here. Sentence B here. Sentence C here. Sentence D here.';
+    const chunks = chunkText(text, 40);
+    expect(chunks.at(-2)).not.toContain(chunks.at(-1));
+  });
+
+  it('does not split after abbreviations and initials', () => {
+    expect(chunkText('I met Dr. Smith at the U.S. Embassy today.', 10)).toHaveLength(1);
+  });
+});
+
 describe('extractKeywords', () => {
   it('returns the most frequent non-stopword terms', () => {
     const text = 'react react react vite redux redux state state hooks';

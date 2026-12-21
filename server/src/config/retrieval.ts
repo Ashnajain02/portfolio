@@ -2,12 +2,11 @@
  * All retrieval tuning lives here. Adjust these numbers in one place
  * instead of hunting through agent.ts, retriever.ts, and vectorStore.ts.
  *
- * Score scales depend on the source:
- *   - Semantic similarity: cosine in [0, 1], typical range 0.1–0.5
- *   - After RRF fusion: contributions sum to weight/(k+rank), much smaller
- *   - Keyword score: hand-tuned 0–0.4 range from searchByKeywords
- *
- * Thresholds below operate on POST-fusion scores unless noted.
+ * There are two scales, which must not be mixed:
+ *   - Fused score: from ranks only. Good for ordering results, but the best of
+ *     a set of bad matches scores as high as a perfect one.
+ *   - Similarity: cosine between query and document. Says how relevant a
+ *     result actually is, so the thresholds for trusting one use this.
  */
 
 // ============================================================
@@ -33,28 +32,24 @@ export const RRF_WEIGHTS = {
 export const SOURCE_HINT_BOOST = 1.3;
 
 // ============================================================
-// Agent — RAG context relevance tagging
+// Agent — how much to trust a result (cosine similarity)
 // ============================================================
 /**
- * Post-fusion score thresholds used to tag retrieved chunks for the LLM.
- * Higher score → "high" relevance → LLM should trust as a direct answer.
- * Below MIN_FINAL_SCORE we don't even attribute the source.
+ * Relevance tags shown to the LLM next to each retrieved chunk. Measured with
+ * text-embedding-3-small on this data: correct matches scored 0.25–0.64,
+ * unrelated questions up to 0.28, so "medium" is a maybe.
  */
 export const RELEVANCE_THRESHOLDS = {
-  high: 0.015,
-  medium: 0.008,
-  attribute: 0.005, // below this, don't even attribute the source
+  high: 0.35,
+  medium: 0.24,
 } as const;
 
-// ============================================================
-// Planner skip — when RAG is confident enough to bypass the planner
-// ============================================================
-/** Top-1 RAG score above which we trust RAG alone (save planner round-trip). */
-export const RAG_CONFIDENCE_THRESHOLD = 0.012;
+/** Similarity above which we trust RAG alone and skip the planner round-trip. */
+export const RAG_CONFIDENCE_THRESHOLD = 0.5;
 
 /**
  * Live-data signal regex — even with confident RAG, these keywords force a
  * planner pass because they imply the answer depends on data not in the index.
  */
 export const LIVE_DATA_PATTERN =
-  /\b(journal|mood|streak|weather|song|commit|github|repo|readme|code|coding|push|last time|this week|this month|currently|recently|latest)\b/i;
+  /\b(journal\w*|entry|entries|moods?|streaks?|weather|songs?|listen\w*|commit\w*|github|repos?|repositor(?:y|ies)|readmes?|cod(?:e|ed|ing)|push(?:ed|es|ing)?|(?:last|this) (?:time|week|month|year)|today|yesterday|currently|right now|recent(?:ly)?|latest|lately)\b/i;

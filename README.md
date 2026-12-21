@@ -32,8 +32,8 @@ User types question in terminal UI
 |  |    +------- Reciprocal Rank Fusion --------+                 |  |
 |  |             score = Σ(w / (k + rank))                        |  |
 |  |                        |                                     |  |
-|  |              Source diversity enforcement                    |  |
-|  |              (round-robin across sources)                    |  |
+|  |              Source diversity check                          |  |
+|  |              (never only one source if others match)         |  |
 |  |                        |                                     |  |
 |  |              Top 5 → inject into system prompt               |  |
 |  |              as "verified context" with sourceRef            |  |
@@ -100,10 +100,10 @@ User types question in terminal UI
 DATA LAYER:
 +====================================================================+
 | Neon PostgreSQL + pgvector                                         |
-| 85 content-aware document chunks with keyword metadata:            |
-|   - 12 resume (experience, education, skills, awards)              |
-|   - 57 newsletter (7 Beehiiv articles, chunked at 800 chars)      |
-|   - 16 knowledge base (personal stories, philosophy)               |
+| ~80 content-aware document chunks with keyword metadata:            |
+|   - ~10 resume (experience, education, skills, awards)              |
+|   - ~50 newsletter (7 Beehiiv articles, chunked at 800 chars)      |
+|   - ~15 knowledge base (personal stories, philosophy)               |
 |                                                                    |
 | Each chunk includes:                                               |
 |   - Vector embedding (1536d, text-embedding-3-small)               |
@@ -116,7 +116,7 @@ DATA LAYER:
 ## How It Works
 
 1. **User types a question** in the terminal-style chat interface
-2. **Hybrid RAG retrieval** runs three parallel searches — semantic (embedding similarity), keyword (JSONB tag/content matching), and temporal (chronological ordering) — fused via Reciprocal Rank Fusion with source diversity enforcement
+2. **Hybrid RAG retrieval** runs three parallel searches — semantic (embedding similarity), keyword (JSONB tag/content matching), and temporal (chronological ordering) — fused via Reciprocal Rank Fusion so that one source never fills every slot when others match. Temporal search only covers newsletters, the only dated source
 3. **Query Planner** (GPT-4o-mini) sees the RAG results and decides: RAG sufficient → no tools, or live data needed → selects 1-3 tools
 4. **Agent** (GPT-4o) generates a response grounded in RAG context, calling live tools when selected. For cross-source questions, it calls multiple tools in one turn and reasons across all results
 5. **Streaming** — tokens delivered via SSE with source attribution
@@ -166,8 +166,12 @@ DATABASE_URL=           # Neon PostgreSQL connection string
 GITHUB_TOKEN=           # GitHub personal access token (optional, increases rate limit)
 JOURNAL_API_URL=        # Eternal Entries stats endpoint
 JOURNAL_API_KEY=        # Eternal Entries API key
-BEEHIIV_API_KEY=        # Beehiiv newsletter API key
-BEEHIIV_PUBLICATION_ID= # Beehiiv publication ID
+BEEHIIV_API_KEY=        # Beehiiv newsletter API key (optional)
+BEEHIIV_PUBLICATION_ID= # Beehiiv publication ID (optional)
+FRONTEND_URL=           # Website origin, for CORS
+
+# Frontend
+VITE_CHAT_API_URL=      # Backend URL. Required by `npm run build`; dev uses localhost:3001
 ```
 
 ## Project Structure
@@ -181,7 +185,7 @@ BEEHIIV_PUBLICATION_ID= # Beehiiv publication ID
 │   │   ├── BrowserWidget.jsx # Embedded iframe browser
 │   │   ├── ResumeViewer.jsx  # PDF-style resume viewer
 │   │   └── ...
-│   └── data/siteConfig.js   # Single source of truth for all site content
+│   └── data/siteConfig.js   # Site content (resume text: server/src/data/resumeContent.ts)
 │
 └── server/                  # Backend (Express + TypeScript)
     └── src/

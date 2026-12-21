@@ -8,6 +8,7 @@ export const EMBEDDING_DIMENSIONS = 1536;
 
 // Agent limits
 export const MAX_TOOL_ITERATIONS = 5;
+// Conversation history sent to the LLM
 export const MAX_CONTEXT_MESSAGES = 20;
 export const MAX_TOKEN_ESTIMATE_CHARS = 24000; // ~6000 tokens * 4 chars/token
 

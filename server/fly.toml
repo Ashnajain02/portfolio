@@ -1,5 +1,7 @@
 app = 'portfolio-ashnajain02'
 primary_region = 'iad'
+# Longer than SHUTDOWN_GRACE_MS in src/index.ts, so active replies can finish.
+kill_timeout = '25s'
 
 [build]
   dockerfile = 'Dockerfile'

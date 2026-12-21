@@ -79,16 +79,15 @@ describe('ToolRegistry', () => {
     const echo = tools.find((t) => t.function.name === 'echo');
     expect(echo).toBeDefined();
     expect(echo!.type).toBe('function');
-    // The 'openAi' zod-to-json-schema target marks every field required
-    // (OpenAI strict-mode), with optional fields expressed via type unions
-    // containing null. That's the intentional contract — verify the basic
-    // shape rather than the optional-vs-required nuance.
     expect(echo!.function.parameters).toMatchObject({
       type: 'object',
-      properties: expect.objectContaining({
-        msg: expect.any(Object),
-        count: expect.any(Object),
-      }),
+      properties: { msg: { type: 'string' }, count: { type: 'integer' } },
+      required: ['msg'],
     });
+  });
+
+  it('treats null as "not given" for optional arguments', async () => {
+    const result = await registry.execute('echo', { msg: 'hi', count: null });
+    expect(result.data).toEqual({ echoed: 'hi' });
   });
 });
